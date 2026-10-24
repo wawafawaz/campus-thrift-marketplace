@@ -124,16 +124,75 @@ class AdminController extends Controller
         ]));
     }
 
+    
     public function analytics()
     {
         $data = $this->sharedDashboardData();
-        $users = $data['users']; $products = $data['products']; $transactions = $data['transactions'];
-        $categoryCounts = $products->groupBy(fn ($p) => trim((string) ($p['category'] ?? 'Other')) ?: 'Other')->map->count()->sortDesc();
-        $userStatuses = $users->groupBy(fn ($u) => ucfirst(strtolower((string) ($u['status'] ?? 'Active'))))->map->count();
+
+        $users = $data['users'];
+        $products = $data['products'];
+        $transactions = $data['transactions'];
+
+        // Product category distribution.
+        $categoryCounts = $products
+            ->groupBy(function ($product) {
+                return trim((string) ($product['category'] ?? 'Other')) ?: 'Other';
+            })
+            ->map->count()
+            ->sortDesc();
+
+        // Student account status distribution.
+        $userStatuses = $users
+            ->groupBy(function ($user) {
+                return ucfirst(
+                    strtolower((string) ($user['status'] ?? 'Active'))
+                );
+            })
+            ->map->count();
+
+        // Products ranked by matched completed transactions.
         $topProducts = $this->topSellingProducts($products, $transactions);
-        $averageSale = $data['completed']->count() ? $data['totalSalesValue'] / $data['completed']->count() : 0;
-        return view('admin.analytics', array_merge($data, compact('categoryCounts','userStatuses','topProducts','averageSale'), ['activePage' => 'analytics']));
+
+        // Average value per completed sale.
+        $averageSale = $data['completed']->count() > 0
+            ? $data['totalSalesValue'] / $data['completed']->count()
+            : 0;
+
+        // Student registrations over the last seven calendar days.
+        $registrationLabels = [];
+        $registrationData = [];
+
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i)->startOfDay();
+            $dateKey = $day->toDateString();
+
+            $registrationLabels[] = $day->format('D');
+
+            $registrationData[] = $users->filter(function ($user) use ($dateKey) {
+                $registrationDate = $this->dateOf($user);
+
+                return $registrationDate
+                    && $registrationDate->toDateString() === $dateKey;
+            })->count();
+        }
+
+        $registrationMax = max(1, max($registrationData ?: [0]));
+
+        return view('admin.analytics', array_merge(
+            $data,
+            compact(
+                'categoryCounts',
+                'userStatuses',
+                'topProducts',
+                'averageSale',
+                'registrationLabels',
+                'registrationData',
+                'registrationMax'
+            ),
+            ['activePage' => 'analytics']
+        ));
     }
+
 
     public function inventory(Request $request)
     {

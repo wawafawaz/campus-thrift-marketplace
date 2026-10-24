@@ -1,110 +1,186 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Transaction Monitoring</title>
-    <style>
-        body { margin: 0; font-family: Arial, sans-serif; background: #f7f3df; }
-        .layout { display: flex; min-height: 100vh; }
-        .sidebar { width: 240px; background: #2f3e2f; color: white; padding: 25px 20px; }
-        .sidebar h2 { font-size: 22px; margin-bottom: 35px; color: #f4d35e; }
-        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px; margin-bottom: 10px; border-radius: 8px; }
-        .sidebar a:hover { background: #6b8e23; }
-        .main { flex: 1; padding: 30px; }
-        .header { background: white; padding: 20px; border-radius: 15px; margin-bottom: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        .header h1 { margin: 0; color: #2f3e2f; }
-        table { width: 100%; background: white; border-collapse: collapse; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        th { background: #2f3e2f; color: white; padding: 14px; text-align: left; }
-        td { padding: 14px; border-bottom: 1px solid #eee; }
-        tr:hover { background: #f1f8e9; }
-        .badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-        .badge-pending { background: #FFC107; color: black; }
-        .badge-completed { background: #4CAF50; color: white; }
-        .badge-cancelled { background: #E53935; color: white; }
-    </style>
-</head>
-<body>
-<div class="layout">
-    <div class="sidebar">
-                <h2>UniThrift</h2>
-        <a href="/">⌂ Dashboard</a>
-        <a href="/admin/analytics">◷ Analytics</a>
-        <a href="/admin/products">◇ Products</a>
-        <a href="/admin/inventory">▣ Inventory</a>
-        <a href="/admin/orders">▱ Orders</a>
-        <a href="/admin/sales">▥ Sales</a>
-        <a href="/admin/users">♙ Users</a>
-        <a href="/admin/transactions">⇄ Transactions</a>
-        <a href="/admin/reports">⚑ Reports &amp; Complaints</a>
-    </div>
+@extends('admin.layout')
 
-    <div class="main">
-        <div class="header">
-            <h1>Transaction Monitoring</h1>
-            <p>Monitor buyer, seller, product, payment, and transaction status.</p>
+@section('title', 'UniThrift Admin | Transactions')
+
+@section('content')
+    <section class="page-heading">
+        <div>
+            <h1>Transactions</h1>
+            <p>Monitor transaction records, buyer and seller details, and payment status.</p>
+        </div>
+        <span class="date-pill">Financial activity</span>
+    </section>
+
+    <section class="metrics">
+        <article class="metric">
+            <div class="metric-label">Total Transactions</div>
+            <div class="metric-value" style="margin-top:16px">{{ $transactions->count() }}</div>
+            <div class="metric-period">All records</div>
+        </article>
+
+        <article class="metric">
+            <div class="metric-label">Completed</div>
+            <div class="metric-value" style="margin-top:16px">{{ $completedCount }}</div>
+            <div class="metric-period">Completed or paid</div>
+        </article>
+
+        <article class="metric">
+            <div class="metric-label">Pending</div>
+            <div class="metric-value" style="margin-top:16px">{{ $pendingCount }}</div>
+            <div class="metric-period">Awaiting processing</div>
+        </article>
+
+        <article class="metric">
+            <div class="metric-label">Cancelled / Failed</div>
+            <div class="metric-value" style="margin-top:16px">{{ $failedCount }}</div>
+            <div class="metric-period">Not completed</div>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Transaction Records</h2>
+                <div class="panel-subtitle">
+                    Each row is read from Firebase transaction/order records.
+                </div>
+            </div>
+            <span class="select">{{ $transactions->count() }} records</span>
         </div>
 
-    <div style="display:flex; gap:20px; margin-bottom:20px;">
-    <div style="background:white; padding:15px; border-radius:10px; width:200px;">
-        <h4>Total Transactions</h4>
-        <h2>{{ $transactions->count() }}</h2>
-    </div>
-
-    <div style="background:white; padding:15px; border-radius:10px; width:200px;">
-        <h4>Completed</h4>
-        <h2>{{ $transactions->where('transaction_status','Completed')->count() }}</h2>
-    </div>
-
-    <div style="background:white; padding:15px; border-radius:10px; width:200px;">
-        <h4>Pending</h4>
-        <h2>{{ $transactions->where('transaction_status','Pending')->count() }}</h2>
-    </div>
-</div>
-
-        <table>
-            <tr>
-                <th>Buyer ID</th>
-                <th>Seller ID</th>
-                <th>Product ID</th>
-                <th>Amount</th>
-                <th>Payment Status</th>
-                <th>Transaction Status</th>
-            </tr>
-
-                @if($transactions->isEmpty())
-                    <tr>
-                        <td colspan="6" style="text-align:center; padding:40px;">
-                            <div style="font-size:50px;">📭</div>
-                            <h3 style="margin:10px 0;">No Transactions Yet</h3>
-                            <p style="color:#777;">All completed transactions will appear here</p>
-                        </td>
-                    </tr>
-                @else
-                    @foreach($transactions as $transaction)
+        @if($transactions->isEmpty())
+            <div class="empty-state">
+                <div class="empty-icon">⇄</div>
+                No transactions recorded yet.
+            </div>
+        @else
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <td>{{ $transaction['buyer_id'] ?? '-' }}</td>
-                            <td>{{ $transaction['seller_id'] ?? '-' }}</td>
-                            <td>{{ $transaction['product_id'] ?? '-' }}</td>
-                            <td>RM {{ $transaction['amount'] ?? 0 }}</td>
-                            <td>
-                                <span class="badge badge-pending">
-                                    {{ $transaction['payment_status'] ?? '-' }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge 
-                                    @if(($transaction['transaction_status'] ?? '') == 'Completed') badge-completed
-                                    @elseif(($transaction['transaction_status'] ?? '') == 'Cancelled') badge-cancelled
-                                    @else badge-pending
-                                    @endif
-                                ">
-                                    {{ $transaction['transaction_status'] ?? '-' }}
-                                </span>
-                            </td>
+                            <th>Transaction ID</th>
+                            <th>Buyer</th>
+                            <th>Seller</th>
+                            <th>Product</th>
+                            <th>Amount</th>
+                            <th>Payment Status</th>
+                            <th>Transaction Status</th>
+                            <th>Date</th>
                         </tr>
-                    @endforeach
-            @endif
-        </table>
-    </div>
-</div>
-</body>
-</html>
+                    </thead>
+
+                    <tbody>
+                        @foreach($transactions as $transaction)
+                                    <tr class="searchable">
+                                        <td>
+                                            <strong>{{ $transaction['_key'] ?? '-' }}</strong>
+                                        </td>
+
+                                        <td>
+                                            {{ $transaction['buyer_name'] ?? 'Unknown user' }}
+                                        </td>
+
+                                        <td>
+                                            {{ $transaction['seller_name'] ?? 'Unknown user' }}
+                                        </td>
+
+                                        <td>
+                                            {{ $transaction['product_name'] ?? $transaction['product_id'] ?? '-' }}
+                                        </td>
+
+                                        <td>
+                                            RM {{ number_format(
+                                (float) (
+                                    $transaction['amount']
+                                    ?? $transaction['total_amount']
+                                    ?? $transaction['price']
+                                    ?? 0
+                                ),
+                                2
+                            ) }}
+                                        </td>
+
+                                        <td>
+                                            @php
+                                                $pay = strtolower(
+                                                    (string) ($transaction['payment_status'] ?? 'not recorded')
+                                                );
+                                            @endphp
+
+                                            <span class="badge {{ in_array($pay, ['paid', 'completed', 'success', 'successful'])
+                                ? 'badge-green'
+                                : (in_array($pay, ['failed', 'cancelled', 'canceled'])
+                                    ? 'badge-red'
+                                    : 'badge-yellow') }}">
+                                                {{ ucfirst($pay) }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @php
+                                                $st = strtolower(
+                                                    (string) (
+                                                        $transaction['transaction_status']
+                                                        ?? $transaction['order_status']
+                                                        ?? $transaction['status']
+                                                        ?? 'pending'
+                                                    )
+                                                );
+                                            @endphp
+
+                                            <span class="badge {{ in_array($st, ['completed', 'success', 'successful'])
+                                ? 'badge-green'
+                                : (in_array($st, ['cancelled', 'canceled', 'failed'])
+                                    ? 'badge-red'
+                                    : 'badge-yellow') }}">
+                                                {{ ucfirst($st) }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @php
+                                                $rawDate = $transaction['created_at']
+                                                    ?? $transaction['transaction_date']
+                                                    ?? $transaction['order_date']
+                                                    ?? $transaction['date']
+                                                    ?? null;
+
+                                                $formattedDate = '-';
+
+                                                if (is_numeric($rawDate) && (float) $rawDate > 0) {
+                                                    // Firebase timestamps may be in seconds or milliseconds.
+                                                    $timestamp = (float) $rawDate;
+
+                                                    if ($timestamp > 9999999999) {
+                                                        $timestamp /= 1000;
+                                                    }
+
+                                                    try {
+                                                        $formattedDate = \Carbon\Carbon::createFromTimestamp(
+                                                            (int) $timestamp,
+                                                            'Asia/Kuala_Lumpur'
+                                                        )->format('d M Y, h:i A');
+                                                    } catch (\Throwable $e) {
+                                                        $formattedDate = 'Invalid date';
+                                                    }
+                                                } elseif (is_string($rawDate) && trim($rawDate) !== '') {
+                                                    try {
+                                                        $formattedDate = \Carbon\Carbon::parse($rawDate)
+                                                            ->setTimezone('Asia/Kuala_Lumpur')
+                                                            ->format('d M Y, h:i A');
+                                                    } catch (\Throwable $e) {
+                                                        $formattedDate = $rawDate;
+                                                    }
+                                                }
+                                            @endphp
+
+                                            {{ $formattedDate }}
+                                        </td>
+                                    </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+@endsection
