@@ -28,3 +28,5 @@ Thumbs.db
 /campus_marketplace
 /campus_marketplace.sqlite
 /database/database.sqlite
+.env
+/storage/app/firebase-service-account.json
