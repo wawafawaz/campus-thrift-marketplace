@@ -1293,6 +1293,23 @@
                     <div>
                         <div class="admin-name">Administrator</div>
                         <div class="admin-role">UniThrift Management</div>
+
+                        <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:18px">
+                            @csrf
+                            <button type="submit" style="
+                            width:100%;
+                            padding:11px;
+                            border:1px solid #dce4e1;
+                            border-radius:4px;
+                            background:#fff;
+                            color:#45504c;
+                            font-weight:700;
+                            cursor:pointer;
+                            text-align:left">
+                                &nbsp; Log Out
+                            </button>
+                        </form>
+
                     </div>
                 </div>
             </div>
