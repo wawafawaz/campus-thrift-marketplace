@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "845411773563",
+    "firebase_url": "https://campus-thrift-marketplace-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "campus-thrift-marketplace",
+    "storage_bucket": "campus-thrift-marketplace.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:845411773563:android:e44793b7b431b3d9c186de",
+        "android_client_info": {
+          "package_name": "com.example.campus_thrift_marketplace"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWValZpQtARdIJ0R-cfHnuruMj4ySTr5A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
