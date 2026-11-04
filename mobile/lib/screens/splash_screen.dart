@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
 import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../services/auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -10,7 +14,6 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-
   late AnimationController _controller;
   late Animation<double> _fade;
 
@@ -18,7 +21,6 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    // ⏳ ANIMATION
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
@@ -28,10 +30,50 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    // ⏩ NAVIGATE AFTER 3 SEC
-    Timer(const Duration(seconds: 4), () {
+    checkLoginSession();
+  }
+
+  Future<void> checkLoginSession() async {
+    await Future.delayed(const Duration(seconds: 4));
+
+    if (!mounted) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
       Navigator.pushReplacementNamed(context, '/login');
-    });
+      return;
+    }
+
+    try {
+      final message = await AuthService().checkAccountStatus(user);
+
+      if (!mounted) return;
+
+      if (message != null) {
+        await FirebaseAuth.instance.signOut();
+
+        if (!mounted) return;
+
+        Navigator.pushReplacementNamed(context, '/login', arguments: message);
+        return;
+      }
+
+      Navigator.pushReplacementNamed(context, '/home');
+    } catch (e) {
+      if (!mounted) return;
+
+      // Do not allow access when account status cannot be verified.
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        '/login',
+        arguments: 'Unable to verify your account. Please log in again.',
+      );
+    }
   }
 
   @override
@@ -50,18 +92,12 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(
-                "assets/images/logo.jpg",
-                width: 120,
-              ),
+              Image.asset("assets/images/logo.jpg", width: 120),
               const SizedBox(height: 20),
               const Text(
                 "ThriftUni",
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              )
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
             ],
           ),
         ),

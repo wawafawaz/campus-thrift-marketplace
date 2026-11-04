@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -22,12 +21,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool isLoading = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+  bool hasAcceptedTerms = false;
 
-  final DatabaseReference userRef =
-  FirebaseDatabase.instance.ref('users');
+  static const String termsVersion = '1.0';
 
-  final DatabaseReference usernamesRef =
-  FirebaseDatabase.instance.ref('usernames');
+  final DatabaseReference userRef = FirebaseDatabase.instance.ref('users');
+
+  final DatabaseReference usernamesRef = FirebaseDatabase.instance.ref(
+    'usernames',
+  );
 
   bool isUniKLEmail(String email) {
     return email.endsWith('@s.unikl.edu.my');
@@ -51,10 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -65,17 +64,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }) {
     return InputDecoration(
       hintText: hintText,
-      prefixIcon: Icon(
-        icon,
-        color: Colors.grey.shade600,
-      ),
+      prefixIcon: Icon(icon, color: Colors.grey.shade600),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        vertical: 18,
-        horizontal: 16,
-      ),
+      contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide.none,
@@ -86,12 +79,112 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFF4F46E5),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
       ),
     );
+  }
+
+  Future<void> showTermsAndConditions() async {
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('UniThrift Terms & Conditions'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: MediaQuery.of(context).size.height * 0.58,
+          child: const SingleChildScrollView(
+            child: Text(
+              'UNITHRIFT TERMS & CONDITIONS\n\n'
+              'Please read these rules before creating your account. By selecting '
+              'I Agree, you confirm that you have read, understood and agree to '
+              'follow the rules while using UniThrift.\n\n'
+              '1. ELIGIBILITY AND ACCOUNT\n'
+              '• UniThrift is intended for registered UniKL students. Use your own '
+              'valid UniKL student email and provide accurate information.\n'
+              '• Do not create multiple, fake or impersonation accounts. Keep your '
+              'login details secure. You are responsible for activity under your account.\n\n'
+              '2. HONEST PRODUCT LISTINGS\n'
+              '• List only items you own or have permission to sell.\n'
+              '• Provide accurate descriptions, photos, condition and prices. '
+              'Disclose defects and missing parts.\n'
+              '• Do not post fake, misleading, stolen, counterfeit, prohibited or '
+              'unlawful items. Do not manipulate prices or availability.\n'
+              '• Remove or update listings when items are no longer available.\n\n'
+              '3. BUYER AND SELLER CONDUCT\n'
+              '• Communicate respectfully and do not harass, threaten, bully or '
+              'discriminate against other users.\n'
+              '• Do not scam, deceive, impersonate, request false payments or '
+              'intentionally avoid agreed transactions.\n'
+              '• Confirm item details and payment arrangements before completing '
+              'a transaction. Keep relevant transaction records.\n'
+              '• Do not share another person’s private or personal information '
+              'without permission.\n\n'
+              '4. PROHIBITED ACTIVITIES\n'
+              '• Do not use UniThrift for fraud, phishing, spam, money laundering, '
+              'unauthorised access or other illegal activity.\n'
+              '• Do not upload harmful content, malicious links or content that '
+              'violates another person’s rights.\n'
+              '• Do not interfere with the app, its payment process or other users’ '
+              'accounts.\n\n'
+              '5. PAYMENTS AND TRANSACTIONS\n'
+              '• Follow the payment instructions shown in UniThrift. Never claim '
+              'payment has been made when it has not.\n'
+              '• Do not manipulate payment confirmations, order status or '
+              'transaction records. Report suspicious activity to the administrator.\n\n'
+              '6. REPORTS AND COMPLAINTS\n'
+              '• Report suspicious listings, users or transactions through the '
+              'available reporting feature. Provide truthful and relevant details.\n'
+              '• Do not submit false, abusive or malicious reports.\n\n'
+              '7. ENFORCEMENT AND ACCOUNT RESTRICTIONS\n'
+              '• UniThrift administrators may review reports and available evidence.\n'
+              '• Depending on the seriousness, impact and frequency of a violation, '
+              'administrators may issue a warning, remove content, suspend an account '
+              'for 14 days or permanently ban an account.\n'
+              '• Serious violations, including fraud, scams, threats, impersonation, '
+              'repeated abuse or illegal activity, may result in a permanent ban. '
+              'Repeated or continued violations may also lead to a permanent ban.\n'
+              '• A suspended account cannot access restricted app functions during '
+              'the suspension. A permanent ban has no automatic expiry. Only an '
+              'authorised administrator may review or change an account restriction.\n'
+              '• Where an appeal process is provided, users may contact the UniThrift '
+              'administrator and provide relevant information for review.\n\n'
+              '8. PRIVACY AND PLATFORM USE\n'
+              '• Use other users’ information only for legitimate marketplace '
+              'communication and transactions. Do not misuse or distribute it.\n'
+              '• UniThrift may review account, listing, report and transaction '
+              'information when needed to operate the service, investigate complaints '
+              'and enforce these rules.\n\n'
+              '9. ACCEPTANCE AND UPDATES\n'
+              '• You must agree to these Terms & Conditions and Rules & Regulations '
+              'before registering. If you do not agree, do not create an account.\n'
+              '• UniThrift may update these rules. Users will be asked to review and '
+              'accept a new version when required.\n\n'
+              'By selecting I Agree, you confirm your commitment to follow these '
+              'rules whenever you use UniThrift.',
+              style: TextStyle(fontSize: 13, height: 1.45),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF4F46E5),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('I Agree'),
+          ),
+        ],
+      ),
+    );
+
+    if (agreed == true && mounted) {
+      setState(() => hasAcceptedTerms = true);
+    }
   }
 
   Future<void> register() async {
@@ -105,6 +198,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = emailController.text.trim().toLowerCase();
     final password = passwordController.text;
     final confirm = confirmController.text;
+
+    // Require acceptance of the current UniThrift rules.
+    if (!hasAcceptedTerms) {
+      showMessage(
+        'Please read and agree to the Terms & Conditions before registering.',
+      );
+      return;
+    }
 
     // Validate required fields.
     if (name.isEmpty ||
@@ -145,10 +246,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       // 1. Create the Firebase Authentication account.
       userCredential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+          .createUserWithEmailAndPassword(email: email, password: password);
 
       final user = userCredential.user;
 
@@ -161,26 +259,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // 2. Reserve the username atomically.
       final usernameRef = usernamesRef.child(username);
 
-      final transaction = await usernameRef.runTransaction(
-            (currentData) {
-          // Stop if another user already owns this username.
-          if (currentData != null) {
-            return Transaction.abort();
-          }
+      final transaction = await usernameRef.runTransaction((currentData) {
+        // Stop if another user already owns this username.
+        if (currentData != null) {
+          return Transaction.abort();
+        }
 
-          return Transaction.success(uid);
-        },
-        applyLocally: false,
-      );
+        return Transaction.success(uid);
+      }, applyLocally: false);
 
       if (!transaction.committed) {
         // The account was created, so remove it to avoid
         // leaving an orphaned Authentication account.
         await user.delete();
 
-        showMessage(
-          'Username already exists. Please choose another.',
-        );
+        showMessage('Username already exists. Please choose another.');
         return;
       }
 
@@ -196,15 +289,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'photo': '',
         'gender': '',
         'email': email,
+        'status': 'Active',
+        'terms_accepted': true,
+        'terms_version': termsVersion,
+        'terms_accepted_at': ServerValue.timestamp,
       });
 
       profileSaved = true;
 
       if (!mounted) return;
 
-      showMessage(
-        'Account created successfully! Please log in.',
-      );
+      showMessage('Account created successfully! Please log in.');
 
       // 4. Sign out so the user can log in normally.
       await FirebaseAuth.instance.signOut();
@@ -213,9 +308,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -236,8 +329,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           message = 'Network error. Please check your connection.';
           break;
         case 'operation-not-allowed':
-          message =
-          'Email/password registration is not enabled in Firebase.';
+          message = 'Email/password registration is not enabled in Firebase.';
           break;
         default:
           message = e.message ?? 'Registration failed.';
@@ -252,9 +344,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           final uid = userCredential?.user?.uid;
 
           if (uid != null) {
-            await usernamesRef
-                .child(reservedUsername)
-                .runTransaction((currentData) {
+            await usernamesRef.child(reservedUsername).runTransaction((
+              currentData,
+            ) {
               if (currentData == uid) {
                 return Transaction.success(null);
               }
@@ -284,10 +376,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 40,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -296,10 +385,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const Text(
                   'Create Account',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 10),
@@ -307,10 +393,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Text(
                   'Join UniThrift and start your campus marketplace journey.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
 
                 const SizedBox(height: 35),
@@ -391,21 +474,78 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       onPressed: () {
                         setState(() {
-                          obscureConfirmPassword =
-                          !obscureConfirmPassword;
+                          obscureConfirmPassword = !obscureConfirmPassword;
                         });
                       },
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 25),
+                const SizedBox(height: 18),
+
+                // MANDATORY TERMS ACCEPTANCE
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Checkbox(
+                        value: hasAcceptedTerms,
+                        activeColor: const Color(0xFF4F46E5),
+                        onChanged: isLoading
+                            ? null
+                            : (value) {
+                                if (value == true) {
+                                  showTermsAndConditions();
+                                } else {
+                                  setState(() => hasAcceptedTerms = false);
+                                }
+                              },
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 11),
+                          child: Wrap(
+                            children: [
+                              const Text('I have read and agree to the '),
+                              GestureDetector(
+                                onTap: isLoading
+                                    ? null
+                                    : showTermsAndConditions,
+                                child: const Text(
+                                  'UniThrift Terms & Conditions',
+                                  style: TextStyle(
+                                    color: Color(0xFF4F46E5),
+                                    fontWeight: FontWeight.w600,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                              const Text(
+                                '. I agree to follow these rules when using UniThrift.',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 22),
 
                 // CREATE ACCOUNT BUTTON
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: isLoading ? null : register,
+                    onPressed: (isLoading || !hasAcceptedTerms)
+                        ? null
+                        : register,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF4F46E5),
                       foregroundColor: Colors.white,
@@ -416,20 +556,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     child: isLoading
                         ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
                         : const Text(
-                      'Create Account',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                            'Create Account',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -441,22 +581,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     Text(
                       'Already have an account? ',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                      ),
+                      style: TextStyle(color: Colors.grey.shade700),
                     ),
                     GestureDetector(
                       onTap: isLoading
                           ? null
                           : () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                            const LoginScreen(),
-                          ),
-                        );
-                      },
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginScreen(),
+                                ),
+                              );
+                            },
                       child: const Text(
                         'Login',
                         style: TextStyle(
