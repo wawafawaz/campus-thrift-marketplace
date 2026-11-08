@@ -19,7 +19,7 @@
             padding: 24px;
             font-family: Inter, Arial, sans-serif;
             color: #252c2b;
-            background: linear-gradient(135deg, #8be0cd, #e0f8f2);
+            background: linear-gradient(135deg, #F7F8FC, #EEEDFF);
         }
 
         .login-card {
@@ -28,7 +28,7 @@
             padding: 38px;
             background: #fff;
             border-radius: 14px;
-            box-shadow: 0 18px 50px #248b7c25;
+            box-shadow: 0 18px 50px #5145E51A;
         }
 
         .brand {
@@ -44,8 +44,8 @@
             display: grid;
             place-items: center;
             border-radius: 50% 50% 50% 12px;
-            background: #72dfc8;
-            color: #173c35;
+            background: #5145E5;
+            color: #FFFFFF;
             font-weight: 900;
             font-size: 18px;
         }
@@ -77,8 +77,8 @@
         }
 
         input:focus {
-            border-color: #38c8ae;
-            box-shadow: 0 0 0 3px #72dfc822;
+            border-color: #5145E5;
+            box-shadow: 0 0 0 3px #5145E522;
         }
 
         button {
@@ -87,14 +87,14 @@
             padding: 14px;
             border: 0;
             border-radius: 6px;
-            background: #72dfc8;
-            color: #173c35;
+            background: #5145E5;
+            color: #FFFFFF;
             font-weight: 800;
             cursor: pointer;
         }
 
         button:hover {
-            background: #5ad6bd;
+            background: #4338CA;
         }
 
         .error {
@@ -118,6 +118,15 @@
             color: #8a9693;
             font-size: 12px;
         }
+
+        body { background:#F7F8FC; padding:clamp(14px,4vw,28px); }
+        .login-card { max-width:460px; padding:clamp(24px,5vw,40px); border:1px solid #E9E8F4; border-radius:22px; box-shadow:0 12px 38px rgba(35,32,75,.08); }
+        .brand-mark { border-radius:15px; background:#5145E5; color:#fff; }
+        input { min-height:48px; border-radius:12px; border-color:#E9E8F4; }
+        input:focus { border-color:#5145E5; box-shadow:0 0 0 3px #5145E51A; }
+        button { min-height:50px; border-radius:13px; background:#5145E5; color:#fff; }
+        button:hover { background:#4338CA; }
+        @media(max-width:480px) { .login-card { padding:24px 19px; } }
     </style>
 </head>
 

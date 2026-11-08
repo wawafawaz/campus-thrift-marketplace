@@ -7,13 +7,13 @@
     <title>@yield('title', 'UniThrift Admin')</title>
     <style>
         :root {
-            --mint: #72dfc8;
-            --mint-dark: #38c8ae;
-            --mint-soft: #e0f8f2;
+            --mint: #5145E5;
+            --mint-dark: #4338CA;
+            --mint-soft: #EEEDFF;
             --ink: #252c2b;
             --muted: #8a9693;
-            --page: #edf2f1;
-            --line: #dce4e1;
+            --page: #F7F8FC;
+            --line: #E9E8F4;
             --white: #fff;
             --green: #3cbf78;
             --red: #e98c91;
@@ -27,13 +27,13 @@
 
         html {
             min-height: 100%;
-            background: #8be0cd
+            background: #F7F8FC
         }
 
         body {
             margin: 0;
             padding: 26px 0 0;
-            background: #8be0cd;
+            background: #F7F8FC;
             color: var(--ink);
             font-family: Inter, Arial, Helvetica, sans-serif;
             font-size: 14px
@@ -69,14 +69,14 @@
             border-radius: 12px 0 0 0;
             overflow: hidden;
             display: flex;
-            box-shadow: 0 10px 35px #248b7c22
+            box-shadow: 0 10px 35px #5145E51A
         }
 
         .sidebar {
             width: 268px;
             flex: 0 0 268px;
-            background: #eef2f1;
-            border-right: 1px solid #d3dcda;
+            background: #F7F8FC;
+            border-right: 1px solid #E9E8F4;
             display: flex;
             flex-direction: column;
             min-height: calc(100vh - 26px)
@@ -88,7 +88,7 @@
             align-items: center;
             gap: 12px;
             padding: 0 30px;
-            border-bottom: 1px solid #d5ddda
+            border-bottom: 1px solid #E9E8F4
         }
 
         .brand-mark {
@@ -96,7 +96,7 @@
             height: 42px;
             border-radius: 50% 50% 50% 12px;
             background: var(--mint);
-            color: #173c35;
+            color: #FFFFFF;
             display: grid;
             place-items: center;
             font-weight: 900;
@@ -134,14 +134,14 @@
         }
 
         .nav a:hover {
-            background: #e1f8f2
+            background: #EEEDFF
         }
 
         .nav a.active {
             background: var(--mint);
-            color: #142c28;
+            color: #FFFFFF;
             font-weight: 700;
-            box-shadow: 0 3px 6px #3bbba833
+            box-shadow: 0 3px 6px #5145E533
         }
 
         .nav-icon {
@@ -161,7 +161,7 @@
         .sidebar-bottom {
             margin-top: auto;
             padding: 20px 24px 28px;
-            border-top: 1px solid #d8e0dd
+            border-top: 1px solid #E9E8F4
         }
 
         .admin-profile {
@@ -174,8 +174,8 @@
             width: 37px;
             height: 37px;
             border-radius: 50%;
-            background: #203b35;
-            color: #75e0c8;
+            background: #5145E5;
+            color: #FFFFFF;
             display: grid;
             place-items: center;
             font-weight: 800;
@@ -197,7 +197,7 @@
             flex: 1;
             min-width: 0;
             padding: 0 34px 38px;
-            background: #edf2f1
+            background: #F7F8FC
         }
 
         .topbar {
@@ -205,7 +205,7 @@
             display: flex;
             align-items: center;
             gap: 24px;
-            border-bottom: 1px solid #dfe6e3;
+            border-bottom: 1px solid #E9E8F4;
             margin-bottom: 30px
         }
 
@@ -307,7 +307,7 @@
 
         .date-pill {
             background: #fff;
-            border: 1px solid #e2e8e5;
+            border: 1px solid #E9E8F4;
             border-radius: 4px;
             padding: 11px 14px;
             color: #46534f;
@@ -357,8 +357,8 @@
             display: grid;
             place-items: center;
             font-size: 18px;
-            background: #e3f8f1;
-            color: #38ad91;
+            background: #EEEDFF;
+            color: #5145E5;
             flex-shrink: 0
         }
 
@@ -440,7 +440,7 @@
         }
 
         .select {
-            border: 1px solid #d9e1de;
+            border: 1px solid #E9E8F4;
             border-radius: 3px;
             background: #fff;
             padding: 8px 10px;
@@ -456,7 +456,7 @@
 
         .summary-item {
             padding: 5px 13px;
-            border-right: 1px solid #e6ebe9;
+            border-right: 1px solid #F0EFF8;
             min-width: 0
         }
 
@@ -484,7 +484,7 @@
 
         .summary-change {
             font-size: 10px;
-            color: #40b975;
+            color: #2F9E68;
             margin-left: 4px
         }
 
@@ -558,7 +558,7 @@
         }
 
         .product-card {
-            background: #f4f6f5;
+            background: #F7F8FC;
             padding: 10px;
             border-radius: 3px;
             min-width: 0
@@ -566,7 +566,7 @@
 
         .product-image {
             height: 112px;
-            background: #e6eae8;
+            background: #F0EFF8;
             display: grid;
             place-items: center;
             margin-bottom: 10px;
@@ -597,7 +597,7 @@
 
         .product-status {
             font-size: 10px;
-            color: #388e76;
+            color: #5145E5;
             margin-top: 6px
         }
 
@@ -612,7 +612,7 @@
             justify-content: space-between;
             gap: 12px;
             padding: 16px 0;
-            border-bottom: 1px solid #e8eeeb
+            border-bottom: 1px solid #F0EFF8
         }
 
         .quick-link:last-child {
@@ -629,7 +629,7 @@
         }
 
         .quick-link:hover {
-            color: #208d78
+            color: #4338CA
         }
 
         .progress {
@@ -653,7 +653,7 @@
         .table-wrap {
             overflow-x: auto;
             background: #fff;
-            border: 1px solid #e3eae7;
+            border: 1px solid #E9E8F4;
             border-radius: 4px;
             box-shadow: 0 2px 1px #1e39330a
         }
@@ -665,7 +665,7 @@
         }
 
         .data-table th {
-            background: #eaf1ee;
+            background: #F4F3FF;
             color: #55615d;
             text-align: left;
             font-size: 11px;
@@ -711,8 +711,8 @@
         }
 
         .badge-mint {
-            background: #e0f8f2;
-            color: #238c78
+            background: #EEEDFF;
+            color: #5145E5
         }
 
         .badge-yellow {
@@ -726,7 +726,7 @@
         }
 
         .badge-gray {
-            background: #eef1f0;
+            background: #F4F3FF;
             color: #68736f
         }
 
@@ -752,7 +752,7 @@
 
         .btn-primary {
             background: var(--mint);
-            color: #173c35
+            color: #FFFFFF
         }
 
         .btn-primary:hover {
@@ -760,9 +760,9 @@
         }
 
         .btn-secondary {
-            background: #edf2f0;
+            background: #F7F8FC;
             color: #4f5b56;
-            border: 1px solid #dce4e1
+            border: 1px solid #E9E8F4
         }
 
         .btn-danger {
@@ -782,13 +782,13 @@
 
         .btn-link {
             background: transparent;
-            color: #368d7a;
+            color: #5145E5;
             padding: 7px 5px
         }
 
         .form-card {
             background: #fff;
-            border: 1px solid #e3eae7;
+            border: 1px solid #E9E8F4;
             border-radius: 4px;
             padding: 22px;
             margin-bottom: 20px;
@@ -827,7 +827,7 @@
         .toolbar input,
         .toolbar select {
             width: 100%;
-            border: 1px solid #dce4e1;
+            border: 1px solid #E9E8F4;
             background: #fff;
             border-radius: 3px;
             padding: 11px 12px;
@@ -840,8 +840,8 @@
         .field textarea:focus,
         .toolbar input:focus,
         .toolbar select:focus {
-            border-color: #72dfc8;
-            box-shadow: 0 0 0 3px #72dfc822
+            border-color: #5145E5;
+            box-shadow: 0 0 0 3px #5145E522
         }
 
         .field textarea {
@@ -987,7 +987,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            border: 1px solid #dce4e1;
+            border: 1px solid #E9E8F4;
             background: #fff;
             padding: 8px 12px;
             font-size: 12px;
@@ -1220,7 +1220,174 @@
                 font-size: 11px
             }
         }
+
+
+        /* UniThrift responsive brand theme */
+        :root {
+            --brand: #5145E5;
+            --brand-dark: #4338CA;
+            --brand-soft: #EEEDFF;
+            --ink: #242330;
+            --muted: #777687;
+            --page: #F7F8FC;
+            --line: #E9E8F4;
+            --white: #FFFFFF;
+        }
+        html, body { min-height:100%; background:#F7F8FC; }
+        body { padding:0; color:var(--ink); background:#F7F8FC; }
+        body:before { display:none; }
+        .shell {
+            width:100%; max-width:none; min-height:100vh; margin:0;
+            border-radius:0; overflow:visible; background:var(--page);
+            box-shadow:none;
+        }
+        .sidebar {
+            width:264px; flex:0 0 264px; min-height:100vh;
+            background:#fff; border-right:1px solid var(--line);
+        }
+        .brand { height:92px; padding:0 24px; border-bottom:1px solid var(--line); }
+        .brand-mark { width:48px; height:48px; border-radius:15px; background:var(--brand); color:#fff; font-size:17px; }
+        .brand-name { color:var(--ink); font-size:20px; letter-spacing:-.4px; }
+        .brand-sub { color:var(--muted); }
+        .nav { padding:22px 16px; gap:7px; }
+        .nav a { min-height:46px; padding:12px 14px; border-radius:13px; color:#555466; font-weight:600; }
+        .nav a:hover { background:var(--brand-soft); color:var(--brand); }
+        .nav a.active { background:var(--brand); color:#fff; box-shadow:0 7px 18px #5145E52B; }
+        .nav-icon { font-size:19px; }
+        .sidebar-bottom { padding:18px 20px 22px; border-top:1px solid var(--line); }
+        .avatar { width:40px; height:40px; border-radius:13px; background:var(--brand-soft); color:var(--brand); }
+        .main { min-width:0; padding:0 clamp(18px,3vw,42px) 38px; background:var(--page); }
+        .topbar { min-height:88px; height:auto; padding:16px 0; margin-bottom:28px; border-bottom:1px solid var(--line); }
+        .search input { height:44px; border:1px solid var(--line); border-radius:13px; background:#fff; }
+        .top-action { min-height:42px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+        .page-heading h1 { color:var(--ink); font-size:clamp(22px,2vw,28px); }
+        .page-heading p { color:var(--muted); }
+        .date-pill { border:1px solid var(--line); border-radius:12px; }
+        .metrics { gap:16px; }
+        .metric, .panel, .form-card, .table-wrap {
+            border:1px solid var(--line); border-radius:18px; background:#fff;
+            box-shadow:0 4px 18px rgba(35,32,75,.045);
+        }
+        .metric { padding:20px; }
+        .metric-icon { border-radius:13px; background:var(--brand-soft); color:var(--brand); }
+        .panel { padding:22px; }
+        .panel h2, .form-card h2 { color:var(--ink); }
+        .select, .field input, .field select, .field textarea, .toolbar input, .toolbar select {
+            border:1px solid var(--line); border-radius:11px;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus,
+        .toolbar input:focus, .toolbar select:focus {
+            border-color:var(--brand); box-shadow:0 0 0 3px #5145E51A;
+        }
+        .btn { border-radius:11px; padding:10px 14px; }
+        .btn-primary { background:var(--brand); color:#fff; }
+        .btn-primary:hover { background:var(--brand-dark); }
+        .btn-link { color:var(--brand); }
+        .table-wrap { overflow-x:auto; }
+        .data-table { min-width:680px; }
+        .data-table th { background:#F3F2FF; color:#555466; }
+        .data-table td { border-top:1px solid #F0EFF8; }
+        .data-table tbody tr:hover { background:#FAFAFF; }
+        .product-card { border-radius:14px; background:#F7F8FC; }
+        .product-image { border-radius:10px; }
+        .quick-link:hover { color:var(--brand); }
+        .progress { border-radius:99px; }
+        .progress span { border-radius:99px; background:var(--brand); }
+        .progress.mint span { background:var(--brand); }
+        .notice { border-radius:12px; }
+        .alert-success, .alert-error { border-radius:12px; }
+        .mobile-menu { border-radius:11px; padding:8px 10px; }
+        @media (max-width: 1100px) {
+            .sidebar { width:238px; flex-basis:238px; }
+            .main { padding-left:22px; padding-right:22px; }
+            .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .lower-grid { grid-template-columns:minmax(0,1fr); }
+        }
+        @media (max-width: 760px) {
+            .shell { display:block; }
+            .sidebar {
+                position:fixed; z-index:1001; inset:0 auto 0 0;
+                width:min(82vw,300px); min-height:100dvh; height:100dvh;
+                overflow-y:auto; transform:translateX(-110%);
+                transition:transform .22s ease; box-shadow:12px 0 35px #19172B24;
+            }
+            .sidebar.open { transform:translateX(0); }
+            .main { width:100%; padding:0 16px 28px; }
+            .topbar { min-height:72px; gap:10px; margin-bottom:22px; }
+            .mobile-menu { display:block; flex:0 0 auto; }
+            .search { min-width:0; max-width:none; }
+            .search input { height:42px; padding-left:12px; }
+            .top-brand, .top-actions .date-action { display:none; }
+            .top-actions { gap:7px; }
+            .top-action { min-width:38px; padding:0 9px; }
+            .page-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; }
+            .page-heading h1 { font-size:23px; }
+            .date-pill { white-space:normal; }
+            .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+            .metric { min-height:112px; padding:14px; }
+            .metric-value { font-size:clamp(20px,5vw,25px); }
+            .panel, .form-card { padding:16px; border-radius:15px; }
+            .lower-grid, .analytics-grid, .dashboard-grid { grid-template-columns:minmax(0,1fr); }
+            .product-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .form-grid { grid-template-columns:minmax(0,1fr); }
+            .field.full { grid-column:auto; }
+            .toolbar { align-items:stretch; }
+            .toolbar input, .toolbar select { max-width:none; flex:1 1 150px; }
+            .table-wrap { width:100%; }
+        }
+        @media (max-width: 420px) {
+            .main { padding-left:12px; padding-right:12px; }
+            .topbar { gap:7px; }
+            .search input { font-size:12px; }
+            .metrics { gap:8px; }
+            .metric { padding:11px; }
+            .metric-label { font-size:11px; }
+            .metric-value { font-size:20px; }
+            .metric-period { font-size:9px; }
+            .metric-icon { width:30px; height:30px; }
+            .page-heading h1 { font-size:21px; }
+            .product-strip { grid-template-columns:minmax(0,1fr); }
+            .summary-row { grid-template-columns:1fr; gap:10px; }
+            .summary-item { border-right:0; border-bottom:1px solid var(--line); padding:7px 0; }
+            .summary-item:last-child { border-bottom:0; }
+        }
+
+
+        /* UniThrift purple brand refinements */
+        .nav a:hover { background: #EEEDFF; color: #5145E5; }
+        .nav a.active { background: #5145E5; color: #FFFFFF; }
+        .btn-primary { background: #5145E5; color: #FFFFFF; }
+        .btn-primary:hover { background: #4338CA; color: #FFFFFF; }
+        .btn-link { color: #5145E5; }
+        .filter-chip.active,
+        .filter-chip:hover {
+            background: #EEEDFF;
+            border-color: #D8D4FF;
+            color: #5145E5;
+        }
+        .bar-track { background: #EEEDFF; }
+        .bar-fill { background: linear-gradient(90deg, #5145E5, #8B83F0); }
+        .progress { background: #EEEDFF; }
+        .progress span,
+        .progress.mint span { background: #5145E5; }
+        .data-table th { background: #F3F2FF; }
+        .data-table tbody tr:hover { background: #FAFAFF; }
+        .search input:focus,
+        .select:focus,
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus,
+        .toolbar input:focus,
+        .toolbar select:focus {
+            border-color: #5145E5;
+            box-shadow: 0 0 0 3px #5145E51A;
+        }
+        @media (max-width: 760px) {
+            .sidebar { background: #FFFFFF; }
+        }
+
     </style>
+    @stack('styles')
 </head>
 
 <body>
@@ -1299,7 +1466,7 @@
                             <button type="submit" style="
                             width:100%;
                             padding:11px;
-                            border:1px solid #dce4e1;
+                            border:1px solid #E9E8F4;
                             border-radius:4px;
                             background:#fff;
                             color:#45504c;
@@ -1317,8 +1484,8 @@
         <main class="main">
             <header class="topbar">
                 <button class="mobile-menu" type="button"
-                    onclick="document.getElementById('sidebar').classList.toggle('open')"
-                    aria-label="Toggle navigation">☰</button>
+                    aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false"
+                    onclick="const side=document.getElementById('sidebar'); side.classList.toggle('open'); this.setAttribute('aria-expanded',side.classList.contains('open'))">☰</button>
                 <div class="search"><input id="pageSearch" type="search" placeholder="Search this page"
                         aria-label="Search this page"><span class="search-icon">⌕</span></div>
                 <div class="top-actions">
@@ -1339,9 +1506,8 @@
         </main>
     </div>
     <script>
-        (function () { const input = document.getElementById('pageSearch'); if (!input) return; input.addEventListener('input', function () { const q = this.value.trim().toLowerCase(); document.querySelectorAll('.searchable').forEach(function (el) { el.classList.toggle('search-hidden', !!q && !el.textContent.toLowerCase().includes(q)); }); }); })();
+        (function () { const side=document.getElementById('sidebar'); const menu=document.querySelector('.mobile-menu'); if(side){ side.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',function(){side.classList.remove('open');if(menu)menu.setAttribute('aria-expanded','false');});}); } const input = document.getElementById('pageSearch'); if (!input) return; input.addEventListener('input', function () { const q = this.value.trim().toLowerCase(); document.querySelectorAll('.searchable').forEach(function (el) { el.classList.toggle('search-hidden', !!q && !el.textContent.toLowerCase().includes(q)); }); }); })();
     </script>
     @stack('scripts')
 </body>
-
 </html>

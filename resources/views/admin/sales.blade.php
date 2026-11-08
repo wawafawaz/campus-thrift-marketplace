@@ -69,8 +69,8 @@
                 aria-label="Sales trend over the last seven days">
                 <defs>
                     <linearGradient id="saleFill" x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stop-color="#72dfc8" stop-opacity=".35" />
-                        <stop offset="100%" stop-color="#72dfc8" stop-opacity=".02" />
+                        <stop offset="0%" stop-color="#5145E5" stop-opacity=".35" />
+                        <stop offset="100%" stop-color="#5145E5" stop-opacity=".02" />
                     </linearGradient>
                 </defs>
                 <g stroke="#e7eeeb" stroke-dasharray="3 5">
@@ -81,7 +81,7 @@
                     <line x1="35" y1="175" x2="640" y2="175" />
                 </g>
                 <path d="{{ $chart['salesAreaPath'] }}" fill="url(#saleFill)" />
-                <path d="{{ $chart['salesPath'] }}" fill="none" stroke="#55ceb3" stroke-width="2.5" />
+                <path d="{{ $chart['salesPath'] }}" fill="none" stroke="#5145E5" stroke-width="2.5" />
             </svg>
             <div class="chart-labels">@foreach($chart['labels'] as $label)<span>{{ $label }}</span>@endforeach</div>
             <div class="footnote">Only transactions with recognized completed or paid statuses contribute to sales value.
