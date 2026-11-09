@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
-import '../home/home_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -100,10 +99,9 @@ class _LoginScreenState extends State<LoginScreen> {
           return;
         }
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
+        // FIX: Open the guarded /home route.
+        // This activates the real-time account status listener.
+        Navigator.pushReplacementNamed(context, '/home');
       } else {
         showMessage('Login failed. Please check your email and password.');
       }
