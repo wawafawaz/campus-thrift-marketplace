@@ -30,3 +30,4 @@ Thumbs.db
 /database/database.sqlite
 .env
 /storage/app/firebase-service-account.json
+/mobile.zip
