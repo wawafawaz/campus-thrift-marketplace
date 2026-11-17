@@ -24,14 +24,14 @@
         $analyticsCategoryTotalSafe = max(1, $analyticsCategoryTotal);
 
         $analyticsPalette = [
-            '#167d70',
-            '#57b9a5',
-            '#91d8c7',
-            '#e7bb69',
-            '#7795bd',
-            '#c58b9d',
-            '#a7b7b1',
-            '#647b74'
+            '#5145E5',
+            '#7168EA',
+            '#918AF0',
+            '#B0AAF5',
+            '#C8C4F8',
+            '#8A82E8',
+            '#6258D9',
+            '#DDD9FC'
         ];
 
         $analyticsGradientParts = [];
@@ -56,7 +56,7 @@
 
         $analyticsDonutBackground = count($analyticsGradientParts)
             ? 'conic-gradient(' . implode(', ', $analyticsGradientParts) . ')'
-            : 'conic-gradient(#e8efec 0% 100%)';
+            : 'conic-gradient(#EEEDFF 0% 100%)';
 
         $analyticsMaxUserStatus = max(
             1,
@@ -74,11 +74,11 @@
 
     <style>
         .ua-page {
-            --ua-ink: #183d35;
-            --ua-muted: #748780;
-            --ua-line: #e2ebe6;
-            --ua-green: #167d70;
-            --ua-light: #f3f8f5;
+            --ua-ink: #242330;
+            --ua-muted: #777687;
+            --ua-line: #E9E8F4;
+            --ua-green: #5145E5;
+            --ua-light: #F7F8FC;
             color: var(--ua-ink);
             padding-bottom: 32px;
         }
@@ -140,7 +140,7 @@
             padding: 30px;
             margin-bottom: 20px;
             border-radius: 18px;
-            background: linear-gradient(125deg, #143f36, #176e60 68%, #258b76);
+            background: linear-gradient(125deg, #5145E5, #6257E8 68%, #7A70F0);
             color: #fff;
         }
 
@@ -159,7 +159,7 @@
         }
 
         .ua-hero-label {
-            color: #bde7d9;
+            color: #E3E0FF;
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 1.8px;
@@ -176,7 +176,7 @@
         }
 
         .ua-hero p {
-            color: #d3e9e2;
+            color: #F0EEFF;
             max-width: 470px;
             font-size: 13px;
             line-height: 1.8;
@@ -195,7 +195,7 @@
 
         .ua-hero-total span {
             display: block;
-            color: #cce9df;
+            color: #F0EEFF;
             font-size: 12px;
             margin-bottom: 10px;
         }
@@ -210,7 +210,7 @@
 
         .ua-hero-total small {
             display: block;
-            color: #cce9df;
+            color: #F0EEFF;
             font-size: 11px;
             line-height: 1.6;
             margin-top: 10px;
@@ -253,7 +253,7 @@
             height: 34px;
             flex-shrink: 0;
             border-radius: 10px;
-            background: #eaf5ef;
+            background: #EEEDFF;
             color: var(--ua-green);
             font-size: 15px;
             font-weight: 800;
@@ -269,7 +269,7 @@
         }
 
         .ua-kpi-note {
-            color: #8a9993;
+            color: #777687;
             font-size: 10px;
             line-height: 1.5;
             margin-top: 7px;
@@ -322,7 +322,7 @@
             flex-shrink: 0;
             padding: 6px 9px;
             border-radius: 7px;
-            background: #edf6f1;
+            background: #EEEDFF;
             color: var(--ua-green);
             font-size: 10px;
             font-weight: 800;
@@ -334,7 +334,7 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
             padding: 15px 0 20px;
-            border-bottom: 1px solid #edf2ef;
+            border-bottom: 1px solid #E9E8F4;
         }
 
         .ua-chart-summary span {
@@ -362,9 +362,9 @@
         .ua-chart-panel {
             min-width: 0;
             padding: 13px;
-            border: 1px solid #e7eeea;
+            border: 1px solid #E9E8F4;
             border-radius: 12px;
-            background: #fbfdfb;
+            background: #FFFFFF;
         }
 
         .ua-chart-panel h3 {
@@ -391,7 +391,7 @@
             display: flex;
             justify-content: space-between;
             gap: 3px;
-            color: #83928c;
+            color: #8A899A;
             font-size: 9px;
             margin-top: 8px;
         }
@@ -451,7 +451,7 @@
             align-items: center;
             gap: 8px;
             margin: 10px 0;
-            color: #53685f;
+            color: #555466;
             font-size: 11px;
         }
 
@@ -497,7 +497,7 @@
         }
 
         .ua-bar-head span:first-child {
-            color: #566b62;
+            color: #555466;
             overflow-wrap: anywhere;
         }
 
@@ -510,13 +510,13 @@
             height: 8px;
             overflow: hidden;
             border-radius: 20px;
-            background: #edf3ef;
+            background: #EEEDFF;
         }
 
         .ua-bar-fill {
             height: 100%;
             border-radius: inherit;
-            background: linear-gradient(90deg, #167d70, #73cbb3);
+            background: linear-gradient(90deg, #5145E5, #8B83F0);
             transition: width .25s ease;
         }
 
@@ -534,8 +534,8 @@
 
         .ua-table th {
             padding: 12px 10px;
-            color: #7d8d85;
-            background: #f5f8f6;
+            color: #777687;
+            background: #F3F2FF;
             font-size: 10px;
             font-weight: 800;
             white-space: nowrap;
@@ -544,7 +544,7 @@
         .ua-table td {
             padding: 14px 10px;
             color: #566a61;
-            border-bottom: 1px solid #edf2ef;
+            border-bottom: 1px solid #E9E8F4;
             vertical-align: middle;
         }
 
@@ -567,7 +567,7 @@
         .ua-subtext {
             display: block;
             margin-top: 4px;
-            color: #8a9993;
+            color: #777687;
             font-size: 10px;
         }
 
@@ -575,8 +575,8 @@
             display: inline-block;
             padding: 5px 8px;
             border-radius: 6px;
-            background: #eaf5ef;
-            color: #167d70;
+            background: #EEEDFF;
+            color: #5145E5;
             font-size: 10px;
             font-weight: 800;
             white-space: nowrap;
@@ -588,7 +588,7 @@
             gap: 15px;
             padding: 17px;
             margin-bottom: 12px;
-            border: 1px solid #f0e4ca;
+            border: 1px solid #E9E8F4;
             border-radius: 12px;
             background: #fffaf0;
         }
@@ -625,7 +625,7 @@
             justify-content: space-between;
             gap: 10px;
             padding: 13px 0;
-            border-bottom: 1px solid #edf2ef;
+            border-bottom: 1px solid #E9E8F4;
             color: #50665c;
             font-size: 11px;
             text-decoration: none;
@@ -643,14 +643,14 @@
             padding: 14px 16px;
             border: 1px solid var(--ua-line);
             border-radius: 10px;
-            background: #f6f9f7;
-            color: #71837a;
+            background: #F7F8FC;
+            color: #777687;
             font-size: 10px;
             line-height: 1.8;
         }
 
         .ua-page a:focus-visible {
-            outline: 2px solid #167d70;
+            outline: 2px solid #5145E5;
             outline-offset: 3px;
         }
 
@@ -852,12 +852,12 @@
 
                             <defs>
                                 <linearGradient id="uaSalesFill" x1="0" x2="0" y1="0" y2="1">
-                                    <stop offset="0%" stop-color="#3eb89b" stop-opacity=".28" />
-                                    <stop offset="100%" stop-color="#3eb89b" stop-opacity=".015" />
+                                    <stop offset="0%" stop-color="#766CF0" stop-opacity=".28" />
+                                    <stop offset="100%" stop-color="#766CF0" stop-opacity=".015" />
                                 </linearGradient>
                             </defs>
 
-                            <g stroke="#e7eeea" stroke-dasharray="3 5">
+                            <g stroke="#E9E8F4" stroke-dasharray="3 5">
                                 <line x1="35" y1="25" x2="640" y2="25" />
                                 <line x1="35" y1="65" x2="640" y2="65" />
                                 <line x1="35" y1="105" x2="640" y2="105" />
@@ -867,7 +867,7 @@
 
                             <path d="{{ $chart['salesAreaPath'] }}" fill="url(#uaSalesFill)" />
 
-                            <path d="{{ $chart['salesPath'] }}" fill="none" stroke="#167d70" stroke-width="3"
+                            <path d="{{ $chart['salesPath'] }}" fill="none" stroke="#5145E5" stroke-width="3"
                                 stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
 
@@ -886,7 +886,7 @@
                         <svg class="ua-chart" viewBox="0 0 650 190" preserveAspectRatio="none" role="img"
                             aria-label="Daily transaction activity chart">
 
-                            <g stroke="#e7eeea" stroke-dasharray="3 5">
+                            <g stroke="#E9E8F4" stroke-dasharray="3 5">
                                 <line x1="35" y1="25" x2="640" y2="25" />
                                 <line x1="35" y1="65" x2="640" y2="65" />
                                 <line x1="35" y1="105" x2="640" y2="105" />
@@ -894,7 +894,7 @@
                                 <line x1="35" y1="175" x2="640" y2="175" />
                             </g>
 
-                            <path d="{{ $chart['ordersPath'] }}" fill="none" stroke="#d6a09a" stroke-width="3"
+                            <path d="{{ $chart['ordersPath'] }}" fill="none" stroke="#A69FF5" stroke-width="3"
                                 stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
 
