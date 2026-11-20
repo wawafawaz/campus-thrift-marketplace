@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../services/product_service.dart';
+import '../../services/listing_ai_service.dart';
 
 class CreateListingScreen extends StatefulWidget {
   const CreateListingScreen({super.key});
@@ -38,6 +39,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       '6365eb158e42f9b5b2189a5c9e3b4420';
 
   bool isLoading = false;
+  bool isAiLoading = false;
 
   @override
   void dispose() {
@@ -97,6 +99,107 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     }
 
     throw Exception('Image upload failed. Please try again.');
+  }
+
+  Future<void> generateListingWithAI() async {
+    if (isAiLoading || isLoading) return;
+
+    if (imageFile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please upload a product photo first.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      isAiLoading = true;
+    });
+
+    try {
+      final result = await ListingAiService().generateListing(imageFile!);
+
+      if (!mounted) return;
+
+      const validCategories = [
+        'Books',
+        'Electronics',
+        'Fashion',
+        'Sports',
+        'Furniture',
+        'Bikes',
+        'Clothes',
+      ];
+
+      const validConditions = [
+        'New',
+        'Like New',
+        'Good',
+        'Used',
+      ];
+
+      final suggestedName = result['name']?.toString() ?? '';
+      final suggestedDescription =
+          result['description']?.toString() ?? '';
+
+      final suggestedCategory =
+          result['category']?.toString() ?? '';
+
+      final suggestedCondition =
+          result['condition']?.toString() ?? '';
+
+      final rawPrice = result['estimated_price'];
+
+      final suggestedPrice = rawPrice is num
+          ? rawPrice.toDouble()
+          : double.tryParse(rawPrice?.toString() ?? '');
+
+      setState(() {
+        if (suggestedName.trim().isNotEmpty) {
+          nameCtrl.text = suggestedName.trim();
+        }
+
+        if (suggestedDescription.trim().isNotEmpty) {
+          descCtrl.text = suggestedDescription.trim();
+        }
+
+        if (validCategories.contains(suggestedCategory)) {
+          category = suggestedCategory;
+        }
+
+        if (validConditions.contains(suggestedCondition)) {
+          condition = suggestedCondition;
+        }
+
+        if (suggestedPrice != null && suggestedPrice > 0) {
+          priceCtrl.text = suggestedPrice.toStringAsFixed(2);
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('AI listing suggestions generated successfully!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to generate listing: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isAiLoading = false;
+        });
+      }
+    }
   }
 
   // SUBMIT PRODUCT
@@ -234,7 +337,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         const SizedBox(height: 9),
         TextField(
           controller: controller,
-          enabled: !isLoading,
+          enabled: !isLoading && !isAiLoading,
           keyboardType: keyboardType,
           maxLines: maxLines,
           style: const TextStyle(
@@ -361,7 +464,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               ),
             );
           }).toList(),
-          onChanged: isLoading ? null : onChanged,
+          onChanged: (isLoading || isAiLoading) ? null : onChanged,
         ),
       ],
     );
@@ -422,7 +525,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   const SizedBox(height: 14),
 
                   GestureDetector(
-                    onTap: isLoading ? null : pickImage,
+                    onTap: (isLoading || isAiLoading) ? null : pickImage,
                     child: Container(
                       width: double.infinity,
                       height: 220,
@@ -502,6 +605,62 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  const SizedBox(height: 14),
+
+// AI LISTING GENERATOR
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: (isLoading || isAiLoading)
+                          ? null
+                          : generateListingWithAI,
+                      icon: isAiLoading
+                          ? const SizedBox(
+                        width: 19,
+                        height: 19,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: primaryColor,
+                        ),
+                      )
+                          : const Icon(Icons.auto_awesome),
+                      label: Text(
+                        isAiLoading
+                            ? 'Analysing Product Photo...'
+                            : 'Generate Listing with AI',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: primaryColor,
+                        side: const BorderSide(
+                          color: primaryColor,
+                          width: 1.3,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Center(
+                    child: Text(
+                      'AI suggestions can be edited before posting.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade600,
                       ),
                     ),
                   ),
@@ -665,7 +824,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               width: double.infinity,
               height: 52,
               child: ElevatedButton(
-                onPressed: isLoading ? null : submitProduct,
+                onPressed: (isLoading || isAiLoading) ? null : submitProduct,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
                   foregroundColor: Colors.white,

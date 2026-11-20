@@ -1,19 +1,474 @@
+
 import 'package:flutter/material.dart';
 
 import '../../services/product_service.dart';
 import '../product/cart_screen.dart';
 import '../profile/chat_list_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   static const Color primaryColor = Color(0xFF4F46E5);
   static const Color backgroundColor = Color(0xFFF8F9FB);
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  String _searchQuery = '';
+  String? _selectedCategory;
+  String? _selectedCondition;
+  String _sortBy = 'Default';
+  double? _minPrice;
+  double? _maxPrice;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  double _getPrice(dynamic value) {
+    return double.tryParse(value.toString().replaceAll(',', '')) ?? 0.0;
+  }
+
+  List<Map<String, dynamic>> _filterProducts(
+      List<Map<String, dynamic>> products,
+      ) {
+    List<Map<String, dynamic>> filtered = products.where((item) {
+      final name = (item['name'] ?? '').toString().toLowerCase();
+      final category = (item['category'] ?? 'Other').toString();
+      final condition = (item['condition'] ?? '').toString();
+      final price = _getPrice(item['price']);
+
+      // Search by product name
+      if (_searchQuery.isNotEmpty &&
+          !name.contains(_searchQuery.toLowerCase())) {
+        return false;
+      }
+
+      // Category filter
+      if (_selectedCategory != null &&
+          category != _selectedCategory) {
+        return false;
+      }
+
+      // Condition filter
+      if (_selectedCondition != null &&
+          condition != _selectedCondition) {
+        return false;
+      }
+
+      // Minimum price filter
+      if (_minPrice != null && price < _minPrice!) {
+        return false;
+      }
+
+      // Maximum price filter
+      if (_maxPrice != null && price > _maxPrice!) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+
+    // Sorting
+    if (_sortBy == 'Low to High') {
+      filtered.sort(
+            (a, b) => _getPrice(a['price']).compareTo(_getPrice(b['price'])),
+      );
+    } else if (_sortBy == 'High to Low') {
+      filtered.sort(
+            (a, b) => _getPrice(b['price']).compareTo(_getPrice(a['price'])),
+      );
+    }
+
+    return filtered;
+  }
+
+  int get _activeFilterCount {
+    int count = 0;
+
+    if (_selectedCategory != null) count++;
+    if (_selectedCondition != null) count++;
+    if (_minPrice != null) count++;
+    if (_maxPrice != null) count++;
+    if (_sortBy != 'Default') count++;
+
+    return count;
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _selectedCategory = null;
+      _selectedCondition = null;
+      _sortBy = 'Default';
+      _minPrice = null;
+      _maxPrice = null;
+      _searchQuery = '';
+      _searchController.clear();
+    });
+  }
+
+  Future<void> _showFilterSheet(
+      List<String> categories,
+      List<String> conditions,
+      ) async {
+    String? tempCategory = _selectedCategory;
+    String? tempCondition = _selectedCondition;
+    String tempSort = _sortBy;
+
+    final minController = TextEditingController(
+      text: _minPrice?.toString() ?? '',
+    );
+
+    final maxController = TextEditingController(
+      text: _maxPrice?.toString() ?? '',
+    );
+
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                22,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Filter & Sort',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF202124),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Category',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    DropdownButtonFormField<String>(
+                      value: tempCategory ?? '',
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All Categories'),
+                        ),
+                        ...categories.map(
+                              (category) => DropdownMenuItem(
+                            value: category,
+                            child: Text(category),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setSheetState(() {
+                          tempCategory =
+                          value == null || value.isEmpty ? null : value;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Condition',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    DropdownButtonFormField<String>(
+                      value: tempCondition ?? '',
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All Conditions'),
+                        ),
+                        ...conditions.map(
+                              (condition) => DropdownMenuItem(
+                            value: condition,
+                            child: Text(condition),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setSheetState(() {
+                          tempCondition =
+                          value == null || value.isEmpty ? null : value;
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Price Range (RM)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: minController,
+                            keyboardType:
+                            const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Minimum',
+                              prefixText: 'RM ',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: maxController,
+                            keyboardType:
+                            const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Maximum',
+                              prefixText: 'RM ',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Sort By Price',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    DropdownButtonFormField<String>(
+                      value: tempSort,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Default',
+                          child: Text('Default'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Low to High',
+                          child: Text('Price: Low to High'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'High to Low',
+                          child: Text('Price: High to Low'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setSheetState(() {
+                          tempSort = value ?? 'Default';
+                        });
+                      },
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.pop(sheetContext, {
+                                'category': null,
+                                'condition': null,
+                                'sort': 'Default',
+                                'min': null,
+                                'max': null,
+                              });
+                            },
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('Reset'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              final minText = minController.text.trim();
+                              final maxText = maxController.text.trim();
+
+                              final min = minText.isEmpty
+                                  ? null
+                                  : double.tryParse(minText);
+
+                              final max = maxText.isEmpty
+                                  ? null
+                                  : double.tryParse(maxText);
+
+                              if ((minText.isNotEmpty && min == null) ||
+                                  (maxText.isNotEmpty && max == null)) {
+                                ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter a valid price.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (min != null && max != null && min > max) {
+                                ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Minimum price cannot exceed maximum price.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              Navigator.pop(sheetContext, {
+                                'category': tempCategory,
+                                'condition': tempCondition,
+                                'sort': tempSort,
+                                'min': min,
+                                'max': max,
+                              });
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: HomeScreen.primaryColor,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Apply Filters',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    minController.dispose();
+    maxController.dispose();
+
+    if (!mounted || result == null) return;
+
+    setState(() {
+      _selectedCategory = result['category'] as String?;
+      _selectedCondition = result['condition'] as String?;
+      _sortBy = result['sort'] as String;
+      _minPrice = result['min'] as double?;
+      _maxPrice = result['max'] as double?;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: HomeScreen.backgroundColor,
 
       // HEADER
       appBar: AppBar(
@@ -28,7 +483,7 @@ class HomeScreen extends StatelessWidget {
               height: 38,
               width: 38,
               decoration: BoxDecoration(
-                color: primaryColor,
+                color: HomeScreen.primaryColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -95,7 +550,7 @@ class HomeScreen extends StatelessWidget {
               !snapshot.hasData) {
             return const Center(
               child: CircularProgressIndicator(
-                color: primaryColor,
+                color: HomeScreen.primaryColor,
               ),
             );
           }
@@ -121,6 +576,23 @@ class HomeScreen extends StatelessWidget {
               }
             }
           }
+
+          // Get available categories and conditions dynamically
+          final categories = products
+              .map((item) => (item['category'] ?? 'Other').toString())
+              .where((value) => value.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+
+          final conditions = products
+              .map((item) => (item['condition'] ?? '').toString())
+              .where((value) => value.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+
+          final filteredProducts = _filterProducts(products);
 
           return CustomScrollView(
             slivers: [
@@ -204,7 +676,7 @@ class HomeScreen extends StatelessWidget {
                               },
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: Colors.white,
-                                foregroundColor: primaryColor,
+                                foregroundColor: HomeScreen.primaryColor,
                                 side: BorderSide.none,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
@@ -229,6 +701,111 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
 
+              // SEARCH BAR
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value.trim();
+                      });
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search products...',
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: Colors.grey,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                          });
+                        },
+                        icon: const Icon(Icons.close),
+                      )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: Colors.grey.shade200,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: HomeScreen.primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // FILTER BUTTON
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            _showFilterSheet(categories, conditions);
+                          },
+                          icon: const Icon(Icons.tune, size: 18),
+                          label: Text(
+                            _activeFilterCount > 0
+                                ? 'Filter ($_activeFilterCount)'
+                                : 'Filter & Sort',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: HomeScreen.primaryColor,
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.grey.shade200,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_activeFilterCount > 0 ||
+                          _searchQuery.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        TextButton(
+                          onPressed: _clearFilters,
+                          child: const Text(
+                            'Clear All',
+                            style: TextStyle(
+                              color: Colors.redAccent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
               // SECTION TITLE
               SliverToBoxAdapter(
                 child: Padding(
@@ -245,7 +822,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${products.length} items',
+                        '${filteredProducts.length} items',
                         style: const TextStyle(
                           color: Colors.grey,
                           fontSize: 13,
@@ -257,13 +834,16 @@ class HomeScreen extends StatelessWidget {
               ),
 
               // EMPTY STATE OR PRODUCT GRID
-              if (products.isEmpty)
+              if (filteredProducts.isEmpty)
                 SliverToBoxAdapter(
                   child: _buildMessage(
-                    icon: Icons.storefront_outlined,
-                    title: 'No items available yet',
-                    subtitle:
-                    'Check back later for new finds from your campus.',
+                    icon: Icons.search_off_outlined,
+                    title: products.isEmpty
+                        ? 'No items available yet'
+                        : 'No matching items found',
+                    subtitle: products.isEmpty
+                        ? 'Check back later for new finds from your campus.'
+                        : 'Try changing your search or filter options.',
                   ),
                 )
               else
@@ -279,10 +859,10 @@ class HomeScreen extends StatelessWidget {
                     ),
                     delegate: SliverChildBuilderDelegate(
                           (context, index) {
-                        final item = products[index];
+                        final item = filteredProducts[index];
                         return _buildProductCard(context, item);
                       },
-                      childCount: products.length,
+                      childCount: filteredProducts.length,
                     ),
                   ),
                 ),
@@ -291,7 +871,7 @@ class HomeScreen extends StatelessWidget {
         },
       ),
 
-      // CHAT BUTTON ABOVE SELL BUTTON
+      // CHAT AND SELL BUTTONS
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -307,7 +887,7 @@ class HomeScreen extends StatelessWidget {
               );
             },
             backgroundColor: Colors.white,
-            foregroundColor: primaryColor,
+            foregroundColor: HomeScreen.primaryColor,
             elevation: 4,
             icon: const Icon(Icons.chat_bubble_outline),
             label: const Text(
@@ -321,7 +901,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () {
               Navigator.pushNamed(context, '/createListing');
             },
-            backgroundColor: primaryColor,
+            backgroundColor: HomeScreen.primaryColor,
             foregroundColor: Colors.white,
             elevation: 4,
             icon: const Icon(Icons.add),
@@ -389,7 +969,7 @@ class HomeScreen extends StatelessWidget {
                             width: 24,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: primaryColor,
+                              color: HomeScreen.primaryColor,
                             ),
                           ),
                         );
@@ -464,13 +1044,13 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'RM ${price ?? '0.00'}',
+                      'RM ${_getPrice(price).toStringAsFixed(2)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: primaryColor,
+                        color: HomeScreen.primaryColor,
                       ),
                     ),
                     if (condition.isNotEmpty) ...[

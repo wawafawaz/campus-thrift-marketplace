@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../report/complaint_screen.dart';
 
 class OrderDetailsScreen extends StatelessWidget {
   final String orderId;
@@ -136,7 +138,7 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(Map<String, dynamic> order) {
+  Widget _buildContent(BuildContext context, Map<String, dynamic> order) {
     final productName = _text(
       order['product_name'],
       'Unnamed product',
@@ -178,6 +180,14 @@ class OrderDetailsScreen extends StatelessWidget {
 
     final buyerName = _text(order['buyer_name']);
     final buyerPhone = _text(order['buyer_phone']);
+
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+
+    final buyerUid = (order['buyer_uid'] ?? '').toString();
+    final sellerUid = (order['seller_uid'] ?? '').toString();
+
+    final canSubmitComplaint = currentUid != null &&
+        (currentUid == buyerUid || currentUid == sellerUid);
 
     final sellerName = _text(
       order['seller_name'],
@@ -396,6 +406,37 @@ class OrderDetailsScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+
+        if (canSubmitComplaint) ...[
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ComplaintScreen(
+                      orderId: orderId,
+                      order: Map<String, dynamic>.from(order),
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.report_problem_outlined),
+              label: const Text('Submit Complaint'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.red,
+                side: const BorderSide(color: Colors.red),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
 
         const SizedBox(height: 24),
       ],
@@ -453,7 +494,7 @@ class OrderDetailsScreen extends StatelessWidget {
           final order = _toMap(value);
           order['order_id'] ??= orderId;
 
-          return _buildContent(order);
+          return _buildContent(context,order);
         },
       ),
     );

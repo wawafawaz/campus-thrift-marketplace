@@ -9,6 +9,8 @@ import '../auth/login_screen.dart';
 import '../product/my_listing_screen.dart';
 import '../product/favourite_listing_screen.dart';
 import '../product/transaction_history_screen.dart';
+import '../report/my_reports_screen.dart';
+import '../report/my_complaints_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -321,6 +323,39 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
 
+                const SizedBox(height: 12),
+
+                // MY REPORTS
+                _menuCard(
+                  icon: Icons.flag_outlined,
+                  title: 'My Reports',
+                  subtitle: 'Track reports you have submitted',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MyReportsScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
+                // MY COMPLAINTS
+                _menuCard(
+                  icon: Icons.support_agent_outlined,
+                  title: 'My Complaints',
+                  subtitle: 'Track your submitted complaints',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MyComplaintsScreen(),
+                      ),
+                    );
+                  },
+                ),
                 const SizedBox(height: 24),
 
                 const Padding(

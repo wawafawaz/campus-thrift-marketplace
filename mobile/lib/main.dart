@@ -13,12 +13,22 @@ import 'screens/product/create_listing_screen.dart';
 import 'screens/product/product_details_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp();
+
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: kDebugMode
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+  );
+
   runApp(const MyApp());
 }
 

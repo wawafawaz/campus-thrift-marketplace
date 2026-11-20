@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../product/checkout_screen.dart';
 import '../profile/chat_screen.dart';
 import '../../services/chat_service.dart';
+import '../report/report_screen.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({super.key});
@@ -483,6 +484,40 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           side: const BorderSide(
                             color: Color(0xFF4F46E5),
                           ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  if (sellerUid != null &&
+                      sellerUid.isNotEmpty &&
+                      currentUid != null &&
+                      currentUid != sellerUid &&
+                      productId != null &&
+                      productId.isNotEmpty)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ReportScreen(
+                                productId: productId,
+                                productName: item['name']?.toString() ?? 'Product',
+                                sellerUid: sellerUid,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.flag_outlined),
+                        label: const Text('Report Product / Seller'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          side: const BorderSide(color: Colors.red),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
