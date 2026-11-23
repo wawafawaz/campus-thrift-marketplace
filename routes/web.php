@@ -45,7 +45,9 @@ Route::middleware('admin.session')->group(function () {
         ->name('admin.users');
 
     Route::post('/admin/users/{id}/active', [AdminUserController::class, 'setActive']);
+
     Route::post('/admin/users/{id}/restrict', [AdminUserController::class, 'restrict']);
+
     Route::post('/admin/users/{id}/ban', [AdminUserController::class, 'ban']);
 
     // Product Listing Management
@@ -53,8 +55,11 @@ Route::middleware('admin.session')->group(function () {
         ->name('admin.products');
 
     Route::post('/admin/products', [AdminProductController::class, 'store']);
+
     Route::post('/admin/products/{id}/approve', [AdminProductController::class, 'approve']);
+
     Route::post('/admin/products/{id}/reject', [AdminProductController::class, 'reject']);
+
     Route::delete('/admin/products/{id}', [AdminProductController::class, 'destroy']);
 
     // Transaction Monitoring
@@ -65,5 +70,7 @@ Route::middleware('admin.session')->group(function () {
     Route::get('/admin/reports', [AdminReportController::class, 'index'])
         ->name('admin.reports');
 
-    Route::post('/admin/reports/{id}/resolve', [AdminReportController::class, 'resolve']);
+    Route::post('/admin/reports/{id}/resolve', [AdminReportController::class, 'resolve'])
+        ->name('admin.reports.resolve');
+
 });

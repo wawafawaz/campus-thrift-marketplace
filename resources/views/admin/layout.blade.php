@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,7 +46,6 @@
 
 
                 <a class="{{ ($activePage ?? '') === 'analytics' ? 'active' : '' }}"
-
                     href="{{ route('admin.analytics.index') }}">
 
 
@@ -79,7 +79,6 @@
 
 
                 <a class="{{ ($activePage ?? '') === 'products' ? 'active' : '' }}"
-
                     href="{{ route('admin.products') }}">
 
 
@@ -145,7 +144,6 @@
 
 
                 <a class="{{ ($activePage ?? '') === 'transactions' ? 'active' : '' }}"
-
                     href="{{ route('admin.transactions') }}">
 
 
@@ -327,15 +325,12 @@
 
 
                 <button class="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="sidebar"
-
                     aria-expanded="false"
-
                     onclick="const side=document.getElementById('sidebar'); side.classList.toggle('open'); this.setAttribute('aria-expanded',side.classList.contains('open'))">☰</button>
 
 
 
                 <div class="search"><input id="pageSearch" type="search" placeholder="Search this page"
-
                         aria-label="Search this page"><span class="search-icon">⌕</span></div>
 
 
@@ -356,158 +351,137 @@
 
 
 
-
-
-
-
                     <div class="notification-wrapper">
 
                         @php
-
                             $pendingNotifications = $adminNotifications ?? collect();
+                            $issueNotifications = $adminIssueNotifications ?? collect();
 
-                            $pendingCount = $pendingNotifications->count();
-
+                            $pendingCount = $adminNotificationCount
+                                ?? ($pendingNotifications->count() + $issueNotifications->count());
                         @endphp
 
-
-
                         <button type="button" class="top-action notification-button" id="notificationButton"
-
                             title="Administrator notifications" aria-label="Administrator notifications"
-
                             aria-expanded="false" aria-controls="notificationDropdown">
-
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="19"
-                                height="19"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                            >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
                                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                                 <path d="M10 21h4" />
                             </svg>
 
                             @if($pendingCount > 0)
-
                                 <span class="notification-count">
-
                                     {{ $pendingCount > 99 ? '99+' : $pendingCount }}
-
                                 </span>
-
                             @endif
-
                         </button>
-
-
 
                         <div class="notification-dropdown" id="notificationDropdown">
 
                             <div class="notification-header">
-
                                 <strong>Notifications</strong>
-
                                 <span style="font-size:11px;color:#777687">
-
                                     {{ $pendingCount }} Pending
-
                                 </span>
-
                             </div>
 
-
-
-                            <div class="notification-section-label">Product Approval</div>
-
-
+                            <!-- Product approvals -->
+                            <div class="notification-section-label">
+                                Product Approval
+                            </div>
 
                             @forelse($pendingNotifications as $notification)
-
                                 <a href="{{ route('admin.products', ['status' => 'Pending']) }}" class="notification-item">
-
                                     <strong>New product awaiting approval</strong>
-
                                     <small>{{ $notification['name'] ?? 'Unnamed product' }}</small>
-
                                     <small>Submitted for admin review</small>
+                                    <small>
+                                        {{ $notification['created_at'] ?? 'Date unavailable' }}
+                                    </small>
+                                </a>
+                            @empty
+                                <div class="notification-empty">
+                                    No pending product notifications.
+                                </div>
+                            @endforelse
+
+                            <!-- Reports and complaints -->
+                            <div class="notification-section-label">
+                                Reports &amp; Complaints
+                            </div>
+
+                            @forelse($issueNotifications as $notification)
+
+                                <a href="{{ route('admin.reports') }}" class="notification-item">
+                                    <strong>
+                                        @if(($notification['_record_type'] ?? '') === 'complaint')
+                                            New order complaint submitted
+                                        @else
+                                            New {{ strtolower($notification['report_type'] ?? 'customer') }} report submitted
+                                        @endif
+                                    </strong>
 
                                     <small>
-
-                                        @if(!empty($notification['created_at']))
-
-                                            {{ $notification['created_at'] }}
-
+                                        @if(($notification['_record_type'] ?? '') === 'complaint')
+                                            Complainant: {{ $notification['complainant_uid'] ?? 'Unknown' }}
                                         @else
-
-                                            Submission date unavailable
-
+                                            Reporter: {{ $notification['reporter_uid'] ?? 'Unknown' }}
                                         @endif
-
                                     </small>
 
+                                    @if(!empty($notification['product_name']))
+                                        <small>
+                                            Product: {{ $notification['product_name'] }}
+                                        </small>
+                                    @elseif(!empty($notification['product_id']))
+                                        <small>
+                                            Product ID: {{ $notification['product_id'] }}
+                                        </small>
+                                    @endif
+
+                                    @if(($notification['_record_type'] ?? '') === 'complaint')
+                                        <small>
+                                            Order ID: {{ $notification['order_id'] ?? 'Not provided' }}
+                                        </small>
+                                    @else
+                                        @if(!empty($notification['reported_user_uid']))
+                                            <small>
+                                                Reported user: {{ $notification['reported_user_uid'] }}
+                                            </small>
+                                        @endif
+                                    @endif
+
+                                    <small>
+                                        Reason: {{ $notification['reason'] ?? 'Not specified' }}
+                                    </small>
+
+                                    <small>
+                                        {{ $notification['created_at'] ?? 'Date unavailable' }}
+                                    </small>
                                 </a>
 
                             @empty
-
                                 <div class="notification-empty">
-
-                                    <div style="font-size:24px;margin-bottom:8px"><svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="19"
-                                height="19"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                            >
-                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                                <path d="M10 21h4" />
-                            </svg></div>
-
-                                    No pending product notifications.
-
+                                    No pending reports or complaints.
                                 </div>
-
                             @endforelse
 
-
-
-                            <div class="notification-section-label">Reports &amp; Complaints</div>
-
-                            <div class="notification-placeholder">
-
-                                Report and complaint notifications will appear here after module integration.
-
-                            </div>
-
-
-
                             <div class="notification-footer">
+                                <a href="{{ route('admin.products') }}">
+                                    View All Products
+                                </a>
 
-                                <a href="{{ route('admin.products') }}">View All Products</a>
-
+                                <a href="{{ route('admin.reports') }}">
+                                    View Reports &amp; Complaints
+                                </a>
                             </div>
 
                         </div>
-
                     </div>
 
-
-
                     <div class="top-action" title="Admin profile">A</div>
-
-
-
                 </div>
 
 
