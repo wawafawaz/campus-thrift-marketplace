@@ -281,19 +281,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       // 3. Save the user's profile in Realtime Database.
       await userRef.child(uid).set({
-        'uid': uid,
-        'name': name,
-        'username': username,
-        'phone': '',
-        'bio': '',
-        'photo': '',
-        'gender': '',
-        'email': email,
-        'status': 'Active',
-        'terms_accepted': true,
-        'terms_version': termsVersion,
-        'terms_accepted_at': ServerValue.timestamp,
-      });
+q
 
       profileSaved = true;
 
