@@ -67,7 +67,9 @@
             <div class="panel-heading">
                 <div>
                     <h2>Marketplace Analytics</h2>
-                    <div class="panel-subtitle">Sales and transaction activity over the last 7 days</div>
+                    <div class="panel-subtitle">
+                        Monthly sales and completed transaction activity over the last 12 months
+                    </div>
                 </div><a class="select" href="{{ route('admin.analytics.index') }}">View analytics →</a>
             </div>
             <div class="summary-row">
@@ -105,8 +107,10 @@
                     stroke-dasharray="5 5" />
             </svg>
             <div class="chart-labels">@foreach($chart['labels'] as $label)<span>{{ $label }}</span>@endforeach</div>
-            <div class="footnote">Solid line: completed sales value. Dashed line: transaction count. Dates without dated
-                records display zero activity.</div>
+            <div class="footnote">
+                Solid line: completed sales value. Dashed line: number of completed transactions.
+                Cancelled and unpaid orders are excluded.
+            </div>
         </article>
         <article class="panel searchable">
             <div class="panel-heading">

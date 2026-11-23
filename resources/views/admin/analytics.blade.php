@@ -65,6 +65,7 @@
 
         $registrationLabels = $registrationLabels ?? [];
         $registrationData = $registrationData ?? [];
+        $registrationPeriod = $registrationPeriod ?? request('registration_period', 'weekly');
 
         $registrationMax = max(
             1,
@@ -518,6 +519,24 @@
             border-radius: inherit;
             background: linear-gradient(90deg, #5145E5, #8B83F0);
             transition: width .25s ease;
+        }
+
+        .ua-progress-item {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .ua-progress-percentage {
+            color: #5145E5;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: right;
+        }
+
+        .ua-progress-percentage span {
+            color: #777687;
+            font-weight: 400;
         }
 
         .ua-table-wrap {
@@ -1105,50 +1124,44 @@
             <article class="ua-card">
                 <div class="ua-section-heading">
                     <div>
-                        <h2>Marketplace Overview</h2>
-                        <p>Current scale of marketplace activity.</p>
+                        <h2>Marketplace Activity Progress</h2>
+                        <p>
+                            Compare the number of students, product listings
+                            and transaction records in UniThrift.
+                        </p>
                     </div>
-                    <span class="ua-tag">Summary</span>
+                    <span class="ua-tag">Activity</span>
                 </div>
 
                 <div class="ua-bars">
-                    <div>
-                        <div class="ua-bar-head">
-                            <span>Registered students</span>
-                            <strong>{{ number_format($analyticsUserCount) }}</strong>
-                        </div>
+                    @foreach($marketplaceActivityRows as $row)
+                        <div class="ua-progress-item">
+                            <div class="ua-bar-head">
+                                <span>{{ $row['label'] }}</span>
+                                <strong>{{ number_format($row['count']) }}</strong>
+                            </div>
 
-                        <div class="ua-bar-track">
-                            <div class="ua-bar-fill" style="width: {{ $analyticsUserCount > 0 ? 100 : 0 }}%">
+                            <div class="ua-bar-track" role="progressbar" aria-label="{{ $row['label'] }}"
+                                aria-valuenow="{{ $row['percentage'] }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="ua-bar-fill"
+                                    style="width: {{ $row['percentage'] }}%; background: {{ $row['colour'] }};">
+                                </div>
+                            </div>
+
+                            <div class="ua-progress-percentage">
+                                {{ number_format($row['percentage'], 1) }}%
+                                <span>of highest activity</span>
                             </div>
                         </div>
-                    </div>
+                    @endforeach
+                </div>
 
-                    <div>
-                        <div class="ua-bar-head">
-                            <span>Product listings</span>
-                            <strong>{{ number_format($analyticsProductCount) }}</strong>
-                        </div>
+                <br/>
 
-                        <div class="ua-bar-track">
-                            <div class="ua-bar-fill"
-                                style="width: {{ $analyticsProductCount > 0 ? 100 : 0 }}%; background:linear-gradient(90deg,#7795bd,#b0c8e5)">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="ua-bar-head">
-                            <span>Transaction records</span>
-                            <strong>{{ number_format($analyticsTransactionCount) }}</strong>
-                        </div>
-
-                        <div class="ua-bar-track">
-                            <div class="ua-bar-fill"
-                                style="width: {{ $analyticsTransactionCount > 0 ? 100 : 0 }}%; background:linear-gradient(90deg,#d2a35c,#f0d5a2)">
-                            </div>
-                        </div>
-                    </div>
+                <div class="ua-overview-note">
+                    Bar length compares each category with the highest recorded
+                    count. The highest value is 100%. These percentages are
+                    comparisons, not completion targets.
                 </div>
 
                 <div style="margin-top:20px">
@@ -1163,15 +1176,33 @@
 
         {{-- Registration trends --}}
         <section class="ua-card" style="margin-bottom:20px;">
-            <div class="ua-section-heading">
+            <div class="ua-section-heading" style="align-items:flex-start;">
                 <div>
                     <h2>Student Registration Trends</h2>
                     <p>
-                        New student accounts recorded during the last seven
-                        calendar days.
+                        @if($registrationPeriod === 'weekly')
+                            New student accounts recorded over the last 7 days.
+                        @elseif($registrationPeriod === 'monthly')
+                            New student accounts recorded over the last 12 months.
+                        @else
+                            New student accounts recorded over the last 5 years.
+                        @endif
                     </p>
                 </div>
-                <span class="ua-tag">Registrations</span>
+
+                <form method="GET" action="{{route('admin.analytics.index') }}"
+                    style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <label for="registration_period" style="font-size:11px;color:#777687;font-weight:700;">
+                        Period
+                    </label>
+                    <select id="registration_period" name="registration_period"
+                        onchange="this.form.submit()"
+                        style="border:1px solid #E9E8F4;border-radius:8px;padding:9px 12px;background:#fff;color:#242330;font-size:11px;font-weight:700;">
+                        <option value="weekly" {{ $registrationPeriod === 'weekly' ? 'selected' : '' }}>Weekly</option>
+                        <option value="monthly" {{ $registrationPeriod === 'monthly' ? 'selected' : '' }}>Monthly</option>
+                        <option value="yearly" {{ $registrationPeriod === 'yearly' ? 'selected' : '' }}>Yearly</option>
+                    </select>
+                </form>
             </div>
 
             @if(count($registrationLabels) === 0)
