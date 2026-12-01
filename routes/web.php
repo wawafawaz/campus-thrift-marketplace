@@ -60,6 +60,17 @@ Route::middleware('admin.session')->group(function () {
 
     Route::post('/admin/products/{id}/reject', [AdminProductController::class, 'reject']);
 
+    // Re-list Request Management
+    Route::post(
+        '/admin/products/{id}/relist/approve',
+        [AdminProductController::class, 'approveRelist']
+    )->name('admin.products.relist.approve');
+
+    Route::post(
+        '/admin/products/{id}/relist/reject',
+        [AdminProductController::class, 'rejectRelist']
+    )->name('admin.products.relist.reject');
+
     Route::delete('/admin/products/{id}', [AdminProductController::class, 'destroy']);
 
     // Transaction Monitoring

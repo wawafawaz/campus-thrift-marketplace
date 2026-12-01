@@ -104,7 +104,39 @@ class AdminProductController extends Controller
             )->count(),
         ];
 
-        // Apply the selected status filter to the displayed listings only.
+        // Read orders once to check re-list eligibility.
+        $ordersRaw = $this->database
+            ->getReference('orders')
+            ->getValue();
+
+        $orders = collect($ordersRaw ?? []);
+
+        // Get pending re-list requests.
+        // Legacy sold products without sold_source are also considered.
+        $relistRequests = $allProducts->filter(function ($product) use ($orders) {
+            $relist = $product['relist_request'] ?? [];
+
+            if (
+                strtolower((string) ($product['status'] ?? '')) !== 'sold' ||
+                strtolower((string) ($relist['status'] ?? '')) !== 'pending'
+            ) {
+                return false;
+            }
+
+            return $this->getRelistBlockReason(
+                $product,
+                $product['_key'],
+                $orders
+            ) === null;
+        });
+
+        // Count eligible pending re-list requests.
+        $counts['Pending Re-list Requests'] = $relistRequests->count();
+
+        // Get selected page filter.
+        $filter = $request->query('filter');
+
+        // Apply the selected status filter to displayed listings only.
         $products = $allProducts;
 
         if ($status) {
@@ -121,6 +153,8 @@ class AdminProductController extends Controller
             'counts' => $counts,
             'status' => $status,
             'activePage' => 'products',
+            'relistRequests' => $relistRequests,
+            'filter' => $filter,
         ]);
     }
 
@@ -196,5 +230,180 @@ class AdminProductController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Product removed successfully.');
+    }
+
+    /**
+     * Approve a seller's re-list request.
+     */
+    public function approveRelist($id)
+    {
+        $productRef = $this->database->getReference('products/' . $id);
+
+        $product = $productRef->getValue();
+
+        if (!is_array($product)) {
+            return redirect()->back()
+                ->with('error', 'Product not found.');
+        }
+
+        $relist = $product['relist_request'] ?? [];
+
+        if (
+            strtolower((string) ($product['status'] ?? '')) !== 'sold' ||
+            strtolower((string) ($relist['status'] ?? '')) !== 'pending'
+        ) {
+            return redirect()->back()
+                ->with('error', 'This re-list request is no longer pending.');
+        }
+
+        // Recheck all orders before approving.
+        $ordersRaw = $this->database
+            ->getReference('orders')
+            ->getValue();
+
+        $orders = collect($ordersRaw ?? []);
+
+        $blockReason = $this->getRelistBlockReason(
+            $product,
+            $id,
+            $orders
+        );
+
+        if ($blockReason !== null) {
+            return redirect()->back()
+                ->with('error', $blockReason);
+        }
+
+        $now = now()->getTimestamp() * 1000;
+
+        // Restore product availability.
+        $productRef->update([
+            'status' => 'Approved',
+            'reviewed_at' => now()->toDateTimeString(),
+        ]);
+
+        // Remove old sold and reservation information.
+        $productRef->getChild('sold_source')->remove();
+        $productRef->getChild('sold_at')->remove();
+        $productRef->getChild('sold_to_uid')->remove();
+        $productRef->getChild('reserved_at')->remove();
+        $productRef->getChild('reserved_by_uid')->remove();
+
+        // Preserve the original re-list request history.
+        $productRef->getChild('relist_request')->update([
+            'status' => 'Approved',
+            'reviewed_at' => $now,
+            'reviewed_by' => 'Admin',
+            'admin_reason' => '',
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Re-list request approved successfully.');
+    }
+
+    /**
+     * Reject a seller's re-list request.
+     */
+    public function rejectRelist(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'admin_reason' => 'required|string|max:1000',
+        ]);
+
+        $productRef = $this->database->getReference('products/' . $id);
+
+        $product = $productRef->getValue();
+
+        if (!is_array($product)) {
+            return redirect()->back()
+                ->with('error', 'Product not found.');
+        }
+
+        $relist = $product['relist_request'] ?? [];
+
+        if (
+            strtolower((string) ($product['status'] ?? '')) !== 'sold' ||
+            strtolower((string) ($relist['status'] ?? '')) !== 'pending'
+        ) {
+            return redirect()->back()
+                ->with('error', 'This re-list request is no longer pending.');
+        }
+
+        $now = now()->getTimestamp() * 1000;
+
+        // Keep product sold and save the administrator's decision.
+        $productRef->getChild('relist_request')->update([
+            'status' => 'Rejected',
+            'reviewed_at' => $now,
+            'reviewed_by' => 'Admin',
+            'admin_reason' => $validated['admin_reason'],
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Re-list request rejected successfully.');
+    }
+
+    /**
+     * Check whether a sold product can be re-listed.
+     */
+    private function getRelistBlockReason($product, $productId, $orders)
+    {
+        // Products sold through completed orders cannot be re-listed.
+        if (
+            strtolower((string) ($product['sold_source'] ?? '')) === 'order'
+        ) {
+            return 'This product was sold through an order and cannot be re-listed.';
+        }
+
+        $sellerUid = (string) ($product['created_by_uid'] ?? '');
+        $requestedByUid = (string) (
+            $product['relist_request']['requested_by_uid'] ?? ''
+        );
+
+        // Verify that the request was submitted by the product owner.
+        if (
+            empty($sellerUid) ||
+            empty($requestedByUid) ||
+            $sellerUid !== $requestedByUid
+        ) {
+            return 'The re-list request could not be verified against the product owner.';
+        }
+
+        $activeStatuses = [
+            'pending payment',
+            'paid',
+            'processing',
+        ];
+
+        foreach ($orders as $order) {
+            if (!is_array($order)) {
+                continue;
+            }
+
+            // Match both product ID and seller UID.
+            $sameProduct =
+                (string) ($order['product_id'] ?? '') === (string) $productId;
+
+            $sameSeller =
+                (string) ($order['seller_uid'] ?? '') === $sellerUid;
+
+            if (!$sameProduct || !$sameSeller) {
+                continue;
+            }
+
+            $orderStatus = strtolower(
+                trim((string) ($order['status'] ?? ''))
+            );
+
+            if ($orderStatus === 'completed') {
+                return 'This product already has a completed order and cannot be re-listed.';
+            }
+
+            if (in_array($orderStatus, $activeStatuses, true)) {
+                return 'This product has an active order. Resolve the order before re-listing.';
+            }
+        }
+
+        return null;
     }
 }
