@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
+import '../product/product_details_screen.dart';
+
 const Color favouritePrimary = Color(0xFF4F46E5);
 const Color favouriteBackground = Color(0xFFF8F9FB);
 
@@ -27,11 +29,33 @@ class FavouriteListingScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Unable to remove favourite. Please try again.'),
+          content: Text(
+            'Unable to remove favourite. Please try again.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
     }
+  }
+
+  // OPEN PRODUCT DETAILS
+  void openProductDetails(
+      BuildContext context,
+      Map<String, dynamic> item,
+      String productKey,
+      ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ProductDetailsScreen(),
+        settings: RouteSettings(
+          arguments: {
+            ...item,
+            'id': productKey,
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -94,6 +118,7 @@ class FavouriteListingScreen extends StatelessWidget {
               ],
             ),
           ),
+
           Expanded(
             child: StreamBuilder<DatabaseEvent>(
               stream: favouritesRef(user.uid).onValue,
@@ -126,11 +151,13 @@ class FavouriteListingScreen extends StatelessWidget {
                 }
 
                 final favouriteKeys = favouriteData.entries
-                    .where((entry) =>
-                entry.value == true ||
-                    entry.value == 1 ||
-                    entry.value == 'true' ||
-                    entry.value is Map)
+                    .where(
+                      (entry) =>
+                  entry.value == true ||
+                      entry.value == 1 ||
+                      entry.value == 'true' ||
+                      entry.value is Map,
+                )
                     .map((entry) => entry.key.toString())
                     .toSet();
 
@@ -164,33 +191,53 @@ class FavouriteListingScreen extends StatelessWidget {
                       return _emptyState();
                     }
 
+                    // SHOW ONLY APPROVED AND RESERVED PRODUCTS
                     final savedProducts = productData.entries
-                        .where((entry) =>
-                    favouriteKeys.contains(
-                      entry.key.toString(),
-                    ) &&
-                        entry.value is Map)
+                        .where((entry) {
+                      final productKey = entry.key.toString();
+
+                      if (!favouriteKeys.contains(productKey)) {
+                        return false;
+                      }
+
+                      if (entry.value is! Map) {
+                        return false;
+                      }
+
+                      final item =
+                      Map<String, dynamic>.from(
+                        entry.value as Map,
+                      );
+
+                      final status =
+                      (item['status'] ?? '')
+                          .toString()
+                          .toLowerCase()
+                          .trim();
+
+                      return status == 'approved' ||
+                          status == 'reserved';
+                    })
                         .toList();
 
                     if (savedProducts.isEmpty) {
-                      return _message(
-                        icon: Icons.favorite_border,
-                        title: 'No saved listings found',
-                        subtitle:
-                        'These listings may have been removed.',
-                      );
+                      return _emptyState();
                     }
 
                     return ListView.builder(
                       padding: const EdgeInsets.fromLTRB(
-                        16, 0, 16, 24,
+                        16,
+                        0,
+                        16,
+                        24,
                       ),
                       itemCount: savedProducts.length,
                       itemBuilder: (context, index) {
                         final productKey =
                         savedProducts[index].key.toString();
 
-                        final item = Map<String, dynamic>.from(
+                        final item =
+                        Map<String, dynamic>.from(
                           savedProducts[index].value as Map,
                         );
 
@@ -211,152 +258,179 @@ class FavouriteListingScreen extends StatelessWidget {
                         (item['status'] ?? 'Available')
                             .toString();
 
-                        final isSold =
-                            status.toLowerCase() == 'sold';
+                        final isReserved =
+                            status.toLowerCase() == 'reserved';
 
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: const Color(0xFFEAECF0),
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            openProductDetails(
+                              context,
+                              item,
+                              productKey,
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(
+                              bottom: 14,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: 0.025,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: const Color(0xFFEAECF0),
                               ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius:
-                                const BorderRadius.horizontal(
-                                  left: Radius.circular(18),
-                                ),
-                                child: SizedBox(
-                                  width: 118,
-                                  height: 140,
-                                  child: imageUrl.isNotEmpty
-                                      ? Image.network(
-                                    imageUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (
-                                        context,
-                                        error,
-                                        stackTrace,
-                                        ) =>
-                                        _imagePlaceholder(),
-                                  )
-                                      : _imagePlaceholder(),
-                                ),
-                              ),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12, 12, 8, 12,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: 0.025,
                                   ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              name,
-                                              maxLines: 2,
-                                              overflow:
-                                              TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight:
-                                                FontWeight.bold,
-                                                color: Color(0xFF1F2937),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius:
+                                  const BorderRadius.horizontal(
+                                    left: Radius.circular(18),
+                                  ),
+                                  child: SizedBox(
+                                    width: 118,
+                                    height: 140,
+                                    child: imageUrl.isNotEmpty
+                                        ? Image.network(
+                                      imageUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (
+                                          context,
+                                          error,
+                                          stackTrace,
+                                          ) =>
+                                          _imagePlaceholder(),
+                                    )
+                                        : _imagePlaceholder(),
+                                  ),
+                                ),
+
+                                Expanded(
+                                  child: Padding(
+                                    padding:
+                                    const EdgeInsets.fromLTRB(
+                                      12,
+                                      12,
+                                      8,
+                                      12,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                name,
+                                                maxLines: 2,
+                                                overflow:
+                                                TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight:
+                                                  FontWeight.bold,
+                                                  color:
+                                                  Color(0xFF1F2937),
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          IconButton(
-                                            tooltip:
-                                            'Remove from favourites',
-                                            visualDensity:
-                                            VisualDensity.compact,
-                                            padding: EdgeInsets.zero,
-                                            constraints:
-                                            const BoxConstraints(
-                                              minWidth: 32,
-                                              minHeight: 32,
+
+                                            // REMOVE FAVOURITE
+                                            IconButton(
+                                              tooltip:
+                                              'Remove from favourites',
+                                              visualDensity:
+                                              VisualDensity.compact,
+                                              padding: EdgeInsets.zero,
+                                              constraints:
+                                              const BoxConstraints(
+                                                minWidth: 32,
+                                                minHeight: 32,
+                                              ),
+                                              onPressed: () =>
+                                                  removeFavourite(
+                                                    context,
+                                                    user.uid,
+                                                    productKey,
+                                                  ),
+                                              icon: const Icon(
+                                                Icons.favorite,
+                                                color: Colors.redAccent,
+                                                size: 22,
+                                              ),
                                             ),
-                                            onPressed: () =>
-                                                removeFavourite(
-                                                  context,
-                                                  user.uid,
-                                                  productKey,
-                                                ),
-                                            icon: const Icon(
-                                              Icons.favorite,
-                                              color: Colors.redAccent,
-                                              size: 22,
+                                          ],
+                                        ),
+
+                                        const SizedBox(height: 5),
+
+                                        Text(
+                                          'RM $price',
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.bold,
+                                            color: favouritePrimary,
+                                          ),
+                                        ),
+
+                                        const SizedBox(height: 9),
+
+                                        Container(
+                                          padding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isReserved
+                                                ? Colors.orange.shade50
+                                                : Colors.green.shade50,
+                                            borderRadius:
+                                            BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            status,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight:
+                                              FontWeight.w600,
+                                              color: isReserved
+                                                  ? Colors.orange.shade700
+                                                  : Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+
+                                        if ((item['category'] ?? '')
+                                            .toString()
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            item['category'].toString(),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color:
+                                              Colors.grey.shade600,
                                             ),
                                           ),
                                         ],
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        'RM $price',
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.bold,
-                                          color: favouritePrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 9),
-                                      Container(
-                                        padding:
-                                        const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSold
-                                              ? Colors.red.shade50
-                                              : Colors.green.shade50,
-                                          borderRadius:
-                                          BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          status,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: isSold
-                                                ? Colors.red.shade700
-                                                : Colors.green.shade700,
-                                          ),
-                                        ),
-                                      ),
-                                      if ((item['category'] ?? '')
-                                          .toString()
-                                          .isNotEmpty) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          item['category'].toString(),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        ),
                                       ],
-                                    ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -393,8 +467,8 @@ class FavouriteListingScreen extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF0FF),
+              decoration: const BoxDecoration(
+                color: Color(0xFFEEF0FF),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -403,7 +477,9 @@ class FavouriteListingScreen extends StatelessWidget {
                 color: favouritePrimary,
               ),
             ),
+
             const SizedBox(height: 22),
+
             const Text(
               'No Favourites Yet',
               style: TextStyle(
@@ -412,7 +488,9 @@ class FavouriteListingScreen extends StatelessWidget {
                 color: Color(0xFF1F2937),
               ),
             ),
+
             const SizedBox(height: 9),
+
             Text(
               'Tap the heart on any listing you like, '
                   'and it will appear here.',
@@ -440,8 +518,14 @@ class FavouriteListingScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: Colors.grey.shade400),
+            Icon(
+              icon,
+              size: 52,
+              color: Colors.grey.shade400,
+            ),
+
             const SizedBox(height: 14),
+
             Text(
               title,
               style: const TextStyle(
@@ -449,11 +533,15 @@ class FavouriteListingScreen extends StatelessWidget {
                 fontSize: 17,
               ),
             ),
+
             const SizedBox(height: 8),
+
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(
+                color: Colors.grey.shade600,
+              ),
             ),
           ],
         ),

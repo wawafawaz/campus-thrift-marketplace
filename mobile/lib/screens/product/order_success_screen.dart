@@ -1,6 +1,5 @@
 
 import 'package:flutter/material.dart';
-
 import 'transaction_history_screen.dart';
 
 class OrderSuccessScreen extends StatelessWidget {
@@ -8,6 +7,8 @@ class OrderSuccessScreen extends StatelessWidget {
   final String productName;
   final String productImage;
   final double totalAmount;
+  final String paymentMethod;
+  final String paymentStatus;
 
   const OrderSuccessScreen({
     super.key,
@@ -15,10 +16,22 @@ class OrderSuccessScreen extends StatelessWidget {
     required this.productName,
     required this.productImage,
     required this.totalAmount,
+    this.paymentMethod = 'E-Wallet QR',
+    this.paymentStatus = 'Submitted',
   });
 
   static const Color primaryColor = Color(0xFF4F46E5);
   static const Color backgroundColor = Color(0xFFF8F9FB);
+
+  String get successMessage {
+    if (paymentMethod == 'E-Wallet QR') {
+      return 'Your payment receipt has been submitted successfully. '
+          'Please wait for the seller to verify your payment.';
+    }
+
+    return 'Your order has been placed successfully. '
+        'Please pay the seller in cash when you meet.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +57,9 @@ class OrderSuccessScreen extends StatelessWidget {
                     size: 76,
                   ),
                 ),
-
                 const SizedBox(height: 26),
-
                 const Text(
-                  'Order Placed Successfully!',
+                  'Order Submitted Successfully!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 24,
@@ -56,31 +67,24 @@ class OrderSuccessScreen extends StatelessWidget {
                     color: Colors.black87,
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
-                const Text(
-                  'Your order has been created successfully. '
-                      'You can view your order details in My Transactions.',
+                Text(
+                  successMessage,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 14,
                     height: 1.5,
                     color: Colors.grey,
                   ),
                 ),
-
                 const SizedBox(height: 30),
-
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.grey.shade200,
-                    ),
+                    border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,9 +96,7 @@ class OrderSuccessScreen extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       const SizedBox(height: 18),
-
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -108,30 +110,15 @@ class OrderSuccessScreen extends StatelessWidget {
                                 productImage,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) =>
-                                    Container(
-                                      color: Colors.grey.shade100,
-                                      child: const Icon(
-                                        Icons.image_outlined,
-                                        size: 32,
-                                      ),
-                                    ),
+                                    _imagePlaceholder(),
                               )
-                                  : Container(
-                                color: Colors.grey.shade100,
-                                child: const Icon(
-                                  Icons.image_outlined,
-                                  size: 32,
-                                ),
-                              ),
+                                  : _imagePlaceholder(),
                             ),
                           ),
-
                           const SizedBox(width: 12),
-
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   productName,
@@ -140,9 +127,7 @@ class OrderSuccessScreen extends StatelessWidget {
                                     fontSize: 15,
                                   ),
                                 ),
-
                                 const SizedBox(height: 8),
-
                                 Text(
                                   'RM ${totalAmount.toStringAsFixed(2)}',
                                   style: const TextStyle(
@@ -156,24 +141,18 @@ class OrderSuccessScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-
                       const Divider(height: 30),
-
                       _infoRow('Order ID', orderId),
-
                       const SizedBox(height: 12),
-
                       _infoRow('Order Status', 'Pending Payment'),
-
                       const SizedBox(height: 12),
-
-                      _infoRow('Payment Status', 'Unpaid'),
+                      _infoRow('Payment Method', paymentMethod),
+                      const SizedBox(height: 12),
+                      _infoRow('Payment Status', paymentStatus),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 28),
-
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -181,8 +160,7 @@ class OrderSuccessScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
-                          builder: (_) =>
-                          const TransactionHistoryScreen(),
+                          builder: (_) => const TransactionHistoryScreen(),
                         ),
                             (route) => route.isFirst,
                       );
@@ -204,9 +182,7 @@ class OrderSuccessScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 12),
-
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -218,9 +194,7 @@ class OrderSuccessScreen extends StatelessWidget {
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryColor,
-                      side: const BorderSide(
-                        color: primaryColor,
-                      ),
+                      side: const BorderSide(color: primaryColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -239,6 +213,13 @@ class OrderSuccessScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _imagePlaceholder() {
+    return Container(
+      color: Colors.grey.shade100,
+      child: const Icon(Icons.image_outlined, size: 32),
     );
   }
 

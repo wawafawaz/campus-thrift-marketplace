@@ -1,9 +1,14 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 import '../../services/product_service.dart';
+import '../../services/chat_service.dart';
 import '../product/cart_screen.dart';
 import '../profile/chat_list_screen.dart';
+import '../profile/notification_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,7 +21,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController =
+  TextEditingController();
 
   String _searchQuery = '';
   String? _selectedCategory;
@@ -32,7 +38,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double _getPrice(dynamic value) {
-    return double.tryParse(value.toString().replaceAll(',', '')) ?? 0.0;
+    return double.tryParse(
+      value.toString().replaceAll(',', ''),
+    ) ??
+        0.0;
   }
 
   List<Map<String, dynamic>> _filterProducts(
@@ -78,11 +87,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // Sorting
     if (_sortBy == 'Low to High') {
       filtered.sort(
-            (a, b) => _getPrice(a['price']).compareTo(_getPrice(b['price'])),
+            (a, b) => _getPrice(a['price']).compareTo(
+          _getPrice(b['price']),
+        ),
       );
     } else if (_sortBy == 'High to Low') {
       filtered.sort(
-            (a, b) => _getPrice(b['price']).compareTo(_getPrice(a['price'])),
+            (a, b) => _getPrice(b['price']).compareTo(
+          _getPrice(a['price']),
+        ),
       );
     }
 
@@ -154,7 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment:
+                      MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Filter & Sort',
@@ -165,7 +179,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
+                          onPressed: () =>
+                              Navigator.pop(sheetContext),
                           icon: const Icon(Icons.close),
                         ),
                       ],
@@ -189,7 +204,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
+                        contentPadding:
+                        const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
                         ),
@@ -209,7 +225,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       onChanged: (value) {
                         setSheetState(() {
                           tempCategory =
-                          value == null || value.isEmpty ? null : value;
+                          value == null || value.isEmpty
+                              ? null
+                              : value;
                         });
                       },
                     ),
@@ -232,7 +250,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
+                        contentPadding:
+                        const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
                         ),
@@ -252,7 +271,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       onChanged: (value) {
                         setSheetState(() {
                           tempCondition =
-                          value == null || value.isEmpty ? null : value;
+                          value == null || value.isEmpty
+                              ? null
+                              : value;
                         });
                       },
                     ),
@@ -324,7 +345,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
+                        contentPadding:
+                        const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
                         ),
@@ -366,11 +388,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               });
                             },
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
+                              padding:
+                              const EdgeInsets.symmetric(
                                 vertical: 14,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius:
+                                BorderRadius.circular(12),
                               ),
                             ),
                             child: const Text('Reset'),
@@ -380,8 +404,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
-                              final minText = minController.text.trim();
-                              final maxText = maxController.text.trim();
+                              final minText =
+                              minController.text.trim();
+                              final maxText =
+                              maxController.text.trim();
 
                               final min = minText.isEmpty
                                   ? null
@@ -391,9 +417,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ? null
                                   : double.tryParse(maxText);
 
-                              if ((minText.isNotEmpty && min == null) ||
-                                  (maxText.isNotEmpty && max == null)) {
-                                ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              if ((minText.isNotEmpty &&
+                                  min == null) ||
+                                  (maxText.isNotEmpty &&
+                                      max == null)) {
+                                ScaffoldMessenger.of(
+                                  sheetContext,
+                                ).showSnackBar(
                                   const SnackBar(
                                     content: Text(
                                       'Please enter a valid price.',
@@ -403,8 +433,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 return;
                               }
 
-                              if (min != null && max != null && min > max) {
-                                ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              if (min != null &&
+                                  max != null &&
+                                  min > max) {
+                                ScaffoldMessenger.of(
+                                  sheetContext,
+                                ).showSnackBar(
                                   const SnackBar(
                                     content: Text(
                                       'Minimum price cannot exceed maximum price.',
@@ -423,13 +457,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               });
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: HomeScreen.primaryColor,
+                              backgroundColor:
+                              HomeScreen.primaryColor,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
+                              padding:
+                              const EdgeInsets.symmetric(
                                 vertical: 14,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius:
+                                BorderRadius.circular(12),
                               ),
                             ),
                             child: const Text(
@@ -463,6 +500,79 @@ class _HomeScreenState extends State<HomeScreen> {
       _minPrice = result['min'] as double?;
       _maxPrice = result['max'] as double?;
     });
+  }
+
+  // NOTIFICATION BUTTON
+  Widget _buildNotificationButton(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return const SizedBox.shrink();
+    }
+
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseDatabase.instance
+          .ref('notifications/${user.uid}')
+          .onValue,
+      builder: (context, snapshot) {
+        int unreadCount = 0;
+        final raw = snapshot.data?.snapshot.value;
+
+        if (raw is Map) {
+          for (final value in raw.values) {
+            if (value is Map && value['read'] != true) {
+              unreadCount++;
+            }
+          }
+        }
+
+        return IconButton(
+          tooltip: 'Notifications',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const NotificationScreen(),
+              ),
+            );
+          },
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(
+                Icons.notifications_none_rounded,
+                color: Color(0xFF202124),
+              ),
+              if (unreadCount > 0)
+                Positioned(
+                  right: -7,
+                  top: -7,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    constraints: const BoxConstraints(
+                      minWidth: 17,
+                      minHeight: 17,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      unreadCount > 99 ? '99+' : '$unreadCount',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -505,6 +615,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          _buildNotificationButton(context),
           IconButton(
             tooltip: 'My Cart',
             onPressed: () {
@@ -542,7 +653,8 @@ class _HomeScreenState extends State<HomeScreen> {
             return _buildMessage(
               icon: Icons.cloud_off_outlined,
               title: 'Something went wrong',
-              subtitle: 'Please check your connection and try again.',
+              subtitle:
+              'Please check your connection and try again.',
             );
           }
 
@@ -570,7 +682,8 @@ class _HomeScreenState extends State<HomeScreen> {
               final reservedByUid =
               (item['reserved_by_uid'] ?? '').toString();
 
-              if (status == 'Approved' && reservedByUid.isEmpty) {
+              if (status == 'Approved' &&
+                  reservedByUid.isEmpty) {
                 item['id'] = entry.key.toString();
                 products.add(item);
               }
@@ -579,14 +692,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // Get available categories and conditions dynamically
           final categories = products
-              .map((item) => (item['category'] ?? 'Other').toString())
+              .map(
+                (item) =>
+                (item['category'] ?? 'Other').toString(),
+          )
               .where((value) => value.isNotEmpty)
               .toSet()
               .toList()
             ..sort();
 
           final conditions = products
-              .map((item) => (item['condition'] ?? '').toString())
+              .map(
+                (item) =>
+                (item['condition'] ?? '').toString(),
+          )
               .where((value) => value.isNotEmpty)
               .toSet()
               .toList()
@@ -599,7 +718,12 @@ class _HomeScreenState extends State<HomeScreen> {
               // WELCOME BANNER
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    20,
+                    16,
+                    0,
+                  ),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(22),
@@ -622,20 +746,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Icon(
                             Icons.shopping_bag_outlined,
                             size: 105,
-                            color: Colors.white.withValues(alpha: 0.13),
+                            color: Colors.white.withValues(
+                              alpha: 0.13,
+                            ),
                           ),
                         ),
                         Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
+                              padding:
+                              const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(20),
+                                color: Colors.white.withValues(
+                                  alpha: 0.18,
+                                ),
+                                borderRadius:
+                                BorderRadius.circular(20),
                               ),
                               child: const Text(
                                 'YOUR CAMPUS MARKETPLACE',
@@ -676,14 +807,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               },
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: Colors.white,
-                                foregroundColor: HomeScreen.primaryColor,
+                                foregroundColor:
+                                HomeScreen.primaryColor,
                                 side: BorderSide.none,
-                                padding: const EdgeInsets.symmetric(
+                                padding:
+                                const EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 10,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius:
+                                  BorderRadius.circular(12),
                                 ),
                               ),
                               child: const Text(
@@ -704,7 +838,12 @@ class _HomeScreenState extends State<HomeScreen> {
               // SEARCH BAR
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    24,
+                    16,
+                    0,
+                  ),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (value) {
@@ -731,7 +870,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           : null,
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
+                      contentPadding:
+                      const EdgeInsets.symmetric(
                         vertical: 14,
                       ),
                       border: OutlineInputBorder(
@@ -758,31 +898,45 @@ class _HomeScreenState extends State<HomeScreen> {
               // FILTER BUTTON
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    12,
+                    16,
+                    0,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () {
-                            _showFilterSheet(categories, conditions);
+                            _showFilterSheet(
+                              categories,
+                              conditions,
+                            );
                           },
-                          icon: const Icon(Icons.tune, size: 18),
+                          icon: const Icon(
+                            Icons.tune,
+                            size: 18,
+                          ),
                           label: Text(
                             _activeFilterCount > 0
                                 ? 'Filter ($_activeFilterCount)'
                                 : 'Filter & Sort',
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: HomeScreen.primaryColor,
+                            foregroundColor:
+                            HomeScreen.primaryColor,
                             backgroundColor: Colors.white,
                             side: BorderSide(
                               color: Colors.grey.shade200,
                             ),
-                            padding: const EdgeInsets.symmetric(
+                            padding:
+                            const EdgeInsets.symmetric(
                               vertical: 12,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius:
+                              BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -809,9 +963,15 @@ class _HomeScreenState extends State<HomeScreen> {
               // SECTION TITLE
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 26, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    26,
+                    16,
+                    14,
+                  ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment:
+                    MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'Explore Items',
@@ -848,7 +1008,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    100,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
@@ -876,25 +1041,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          FloatingActionButton.extended(
-            heroTag: 'chatFab',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ChatListScreen(),
-                ),
-              );
-            },
-            backgroundColor: Colors.white,
-            foregroundColor: HomeScreen.primaryColor,
-            elevation: 4,
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text(
-              'Chat',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
+          const ChatFabWithUnreadBadge(),
           const SizedBox(height: 12),
           FloatingActionButton.extended(
             heroTag: 'sellFab',
@@ -907,12 +1054,15 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.add),
             label: const Text(
               'Sell',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation:
+      FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -974,7 +1124,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         );
                       },
-                      errorBuilder: (context, error, stackTrace) {
+                      errorBuilder: (
+                          context,
+                          error,
+                          stackTrace,
+                          ) {
                         return const Center(
                           child: Icon(
                             Icons.image_not_supported_outlined,
@@ -998,13 +1152,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     top: 9,
                     left: 9,
                     child: Container(
-                      constraints: const BoxConstraints(maxWidth: 115),
+                      constraints:
+                      const BoxConstraints(maxWidth: 115),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: Colors.white.withValues(
+                          alpha: 0.95,
+                        ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1027,7 +1184,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               flex: 4,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+                padding: const EdgeInsets.fromLTRB(
+                  11,
+                  10,
+                  11,
+                  10,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1127,6 +1289,251 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// CHAT FLOATING BUTTON WITH TOTAL UNREAD MESSAGE BADGE
+
+class ChatFabWithUnreadBadge extends StatefulWidget {
+  const ChatFabWithUnreadBadge({super.key});
+
+  @override
+  State<ChatFabWithUnreadBadge> createState() =>
+      _ChatFabWithUnreadBadgeState();
+}
+
+class _ChatFabWithUnreadBadgeState
+    extends State<ChatFabWithUnreadBadge> {
+  final ChatService _chatService = ChatService();
+
+  StreamSubscription<DatabaseEvent>? _userChatsSubscription;
+
+  final Map<String, StreamSubscription<DatabaseEvent>>
+  _chatSubscriptions = {};
+
+  final Map<String, Object?> _messagesByChat = {};
+  final Map<String, Object?> _lastReadByChat = {};
+
+  int _unreadCount = 0;
+  String? _uid;
+
+  bool _updatingSubscriptions = false;
+  List<String>? _pendingChatIds;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (_uid != null) {
+      _listenToUserChats();
+    }
+  }
+
+  // LISTEN TO USER CHATS
+  void _listenToUserChats() {
+    _userChatsSubscription =
+        _chatService.streamUserChats(_uid!).listen(
+              (event) {
+            final raw = event.snapshot.value;
+            final chatIds = <String>[];
+
+            if (raw is Map) {
+              for (final entry in raw.entries) {
+                if (entry.value == true) {
+                  chatIds.add(entry.key.toString());
+                }
+              }
+            }
+
+            _updateChatSubscriptions(chatIds);
+          },
+          onError: (error) {
+            debugPrint('Chat FAB listener error: $error');
+          },
+        );
+  }
+
+  // UPDATE CHAT LISTENERS
+  Future<void> _updateChatSubscriptions(
+      List<String> chatIds,
+      ) async {
+    if (_updatingSubscriptions) {
+      _pendingChatIds = chatIds;
+      return;
+    }
+
+    _updatingSubscriptions = true;
+
+    try {
+      final wantedIds = chatIds.toSet();
+      final existingIds = _chatSubscriptions.keys.toSet();
+
+      // Remove listeners for chats no longer available.
+      for (final chatId in existingIds.difference(wantedIds)) {
+        await _chatSubscriptions
+            .remove('${chatId}_messages')
+            ?.cancel();
+
+        await _chatSubscriptions
+            .remove('${chatId}_lastRead')
+            ?.cancel();
+
+        _messagesByChat.remove(chatId);
+        _lastReadByChat.remove(chatId);
+      }
+
+      if (!mounted || _uid == null) return;
+
+      // Add listeners for new chats.
+      for (final chatId in wantedIds) {
+        if (_chatSubscriptions
+            .containsKey('${chatId}_messages')) {
+          continue;
+        }
+
+        // Listen to messages.
+        _chatSubscriptions['${chatId}_messages'] =
+            _chatService.streamMessages(chatId).listen(
+                  (event) {
+                _messagesByChat[chatId] =
+                    event.snapshot.value;
+
+                _updateUnreadCount();
+              },
+              onError: (error) {
+                debugPrint(
+                  'Chat messages listener error: $error',
+                );
+              },
+            );
+
+        // Listen to last read timestamp.
+        _chatSubscriptions['${chatId}_lastRead'] =
+            _chatService
+                .streamLastReadAt(
+              chatId: chatId,
+              uid: _uid!,
+            )
+                .listen(
+                  (event) {
+                _lastReadByChat[chatId] =
+                    event.snapshot.value;
+
+                _updateUnreadCount();
+              },
+              onError: (error) {
+                debugPrint(
+                  'Chat last-read listener error: $error',
+                );
+              },
+            );
+      }
+
+      _updateUnreadCount();
+    } finally {
+      _updatingSubscriptions = false;
+
+      final pending = _pendingChatIds;
+      _pendingChatIds = null;
+
+      if (pending != null && mounted) {
+        _updateChatSubscriptions(pending);
+      }
+    }
+  }
+
+  // CALCULATE TOTAL UNREAD MESSAGES
+  void _updateUnreadCount() {
+    if (!mounted || _uid == null) return;
+
+    int total = 0;
+
+    for (final entry in _messagesByChat.entries) {
+      total += _chatService.countUnreadMessages(
+        messagesValue: entry.value,
+        currentUid: _uid!,
+        lastReadValue: _lastReadByChat[entry.key],
+      );
+    }
+
+    if (total != _unreadCount) {
+      setState(() {
+        _unreadCount = total;
+      });
+    }
+  }
+
+  // DISPOSE LISTENERS
+  @override
+  void dispose() {
+    _userChatsSubscription?.cancel();
+
+    for (final subscription in _chatSubscriptions.values) {
+      subscription.cancel();
+    }
+
+    super.dispose();
+  }
+
+  // BUILD CHAT BUTTON
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.extended(
+      heroTag: 'chatFab',
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ChatListScreen(),
+          ),
+        );
+      },
+      backgroundColor: Colors.white,
+      foregroundColor: HomeScreen.primaryColor,
+      elevation: 4,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.chat_bubble_outline),
+
+          if (_unreadCount > 0)
+            Positioned(
+              right: -10,
+              top: -9,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(
+                  minWidth: 18,
+                  minHeight: 18,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.red,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  _unreadCount > 99
+                      ? '99+'
+                      : '$_unreadCount',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      label: const Text(
+        'Chat',
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

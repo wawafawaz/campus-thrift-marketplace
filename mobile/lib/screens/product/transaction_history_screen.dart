@@ -14,20 +14,25 @@ class TransactionHistoryScreen extends StatefulWidget {
       _TransactionHistoryScreenState();
 }
 
-class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
+class _TransactionHistoryScreenState
+    extends State<TransactionHistoryScreen>
     with SingleTickerProviderStateMixin {
   static const Color primaryColor = Color(0xFF4F46E5);
   static const Color backgroundColor = Color(0xFFF8F9FB);
 
   late TabController _tabController;
 
-  final DatabaseReference _database = FirebaseDatabase.instance.ref();
+  final DatabaseReference _database =
+  FirebaseDatabase.instance.ref();
 
   bool _isCancelling = false;
   String? _cancellingOrderId;
 
-  bool _isUpdatingSellerOrder = false;
-  String? _updatingSellerOrderId;
+  bool _isUpdatingOrder = false;
+  String? _updatingOrderId;
+
+  String get _uid =>
+      FirebaseAuth.instance.currentUser?.uid ?? '';
 
   @override
   void initState() {
@@ -40,8 +45,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     _tabController.dispose();
     super.dispose();
   }
-
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   Map<String, dynamic> _toMap(dynamic value) {
     if (value is Map) {
@@ -69,7 +72,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
       return 'Date unavailable';
     }
 
-    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    final date =
+    DateTime.fromMillisecondsSinceEpoch(timestamp);
+
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
 
@@ -87,8 +92,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
         return Colors.green;
       case 'cancelled':
         return Colors.red;
-      case 'refunded':
-        return Colors.purple;
       default:
         return Colors.grey;
     }
@@ -99,7 +102,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(content: Text(message)),
+      );
   }
 
   void _openOrderDetails(String orderId) {
@@ -111,123 +116,152 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => OrderDetailsScreen(orderId: orderId),
+        builder: (_) =>
+            OrderDetailsScreen(orderId: orderId),
       ),
     );
   }
 
-  // SELLER TRANSACTION MANAGEMENT
-  Future<void> _updateSellerOrderStatus(
-      String orderId,
-      Map<String, dynamic> order,
-      String newStatus,
-      ) async {
-    if (_isUpdatingSellerOrder || _isCancelling) return;
-
-    final uid = _uid;
-
-    if (uid.isEmpty) {
-      _showMessage('Please log in to continue.');
-      return;
-    }
-
-    if (_text(order['seller_uid']) != uid) {
-      _showMessage('Only the seller can update this order.');
-      return;
-    }
-
-    final currentStatus = _text(order['status']);
-    final paymentStatus = _text(order['payment_status']);
-
-    // Only permit these two transitions.
-    final bool validTransition =
-        (currentStatus == 'Paid' &&
-            paymentStatus == 'Paid' &&
-            newStatus == 'Processing') ||
-            (currentStatus == 'Processing' &&
-                newStatus == 'Completed');
-
-    if (!validTransition) {
-      _showMessage(
-        'This order cannot be updated to $newStatus.',
-      );
-      return;
-    }
-
-    final String actionText = newStatus == 'Processing'
-        ? 'start processing this order'
-        : 'mark this order as completed';
-
-    final confirmed = await showDialog<bool>(
+  Future<bool> _confirmDialog({
+    required String title,
+    required String message,
+    required String confirmText,
+    Color confirmColor = primaryColor,
+  }) async {
+    final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Update Order?'),
-        content: Text('Are you sure you want to $actionText?'),
+        title: Text(title),
+        content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
+              backgroundColor: confirmColor,
               foregroundColor: Colors.white,
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Confirm'),
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
+            child: Text(confirmText),
           ),
         ],
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    return result == true;
+  }
+
+  // SELLER: CONFIRM QR PAYMENT OR COD CASH
+  Future<void> _confirmSellerPayment(
+      String orderId,
+      Map<String, dynamic> order,
+      ) async {
+    if (_isUpdatingOrder || _isCancelling) return;
+
+    final uid = _uid;
+
+    if (uid.isEmpty ||
+        _text(order['seller_uid']) != uid) {
+      _showMessage('Only the seller can confirm payment.');
+      return;
+    }
+
+    final paymentMethod =
+    _text(order['payment_method']);
+
+    final isQr = paymentMethod == 'E-Wallet QR';
+    final isCod = paymentMethod.toUpperCase() == 'COD';
+
+    final paymentStatus =
+    _text(order['payment_status']);
+
+    if (!isQr && !isCod) {
+      _showMessage('Payment method is not recognised.');
+      return;
+    }
+
+    if (isQr &&
+        (paymentStatus != 'Submitted' ||
+            order['buyer_payment_submitted'] != true)) {
+      _showMessage(
+        'The buyer has not submitted a payment notice yet.',
+      );
+      return;
+    }
+
+    if (isCod && paymentStatus != 'Unpaid') {
+      _showMessage('This COD payment cannot be confirmed.');
+      return;
+    }
+
+    final confirmed = await _confirmDialog(
+      title: isQr
+          ? 'Confirm QR Payment'
+          : 'Confirm Cash Received',
+      message: isQr
+          ? 'Have you checked your bank or e-wallet account and confirmed that the money was actually received?'
+          : 'Have you met the buyer and received the cash payment?',
+      confirmText: 'Confirm Payment',
+      confirmColor: Colors.green,
+    );
+
+    if (!confirmed || !mounted) return;
 
     setState(() {
-      _isUpdatingSellerOrder = true;
-      _updatingSellerOrderId = orderId;
+      _isUpdatingOrder = true;
+      _updatingOrderId = orderId;
     });
 
     try {
-      final orderRef = _database.child('orders/$orderId');
       final now = DateTime.now().millisecondsSinceEpoch;
 
-      final result = await orderRef.runTransaction(
+      final result = await _database
+          .child('orders/$orderId')
+          .runTransaction(
             (Object? currentData) {
           if (currentData == null || currentData is! Map) {
             return Transaction.abort();
           }
 
-          final latest = Map<String, dynamic>.from(currentData);
+          final latest =
+          Map<String, dynamic>.from(currentData);
 
-          // Verify seller ownership again using the latest database data.
-          if (_text(latest['seller_uid']) != uid) {
+          if (_text(latest['seller_uid']) != uid ||
+              _text(latest['status']) != 'Pending Payment') {
             return Transaction.abort();
           }
 
-          final latestStatus = _text(latest['status']);
+          final latestMethod =
+          _text(latest['payment_method']);
+
           final latestPaymentStatus =
           _text(latest['payment_status']);
 
-          if (newStatus == 'Processing') {
-            if (latestStatus != 'Paid' ||
-                latestPaymentStatus != 'Paid') {
+          if (latestMethod == 'E-Wallet QR') {
+            if (latestPaymentStatus != 'Submitted' ||
+                latest['buyer_payment_submitted'] != true) {
               return Transaction.abort();
             }
-
-            latest['status'] = 'Processing';
-            latest['processing_at'] = now;
-            latest['processed_by'] = uid;
-          } else if (newStatus == 'Completed') {
-            if (latestStatus != 'Processing') {
+          } else if (latestMethod.toUpperCase() == 'COD') {
+            if (latestPaymentStatus != 'Unpaid') {
               return Transaction.abort();
             }
-
-            latest['status'] = 'Completed';
-            latest['completed_at'] = now;
-            latest['completed_by'] = uid;
           } else {
             return Transaction.abort();
           }
+
+          latest['payment_status'] = 'Paid';
+          latest['status'] = 'Paid';
+          latest['paid_at'] = now;
+          latest['paid_by_uid'] = uid;
+          latest['payment_confirmed_by'] = 'Seller';
+          latest['payment_verified_at'] = now;
+          latest['payment_verified_by'] = uid;
+          latest['payment_rejection_reason'] = '';
 
           return Transaction.success(latest);
         },
@@ -236,41 +270,331 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
 
       if (!mounted) return;
 
-      if (result.committed) {
-        _showMessage(
-          newStatus == 'Processing'
-              ? 'Order is now being processed.'
-              : 'Order marked as completed.',
-        );
-      } else {
-        _showMessage(
-          'Order was not updated. Its status may have changed. '
-              'Please refresh and try again.',
-        );
-      }
+      _showMessage(
+        result.committed
+            ? 'Payment confirmed successfully. You can now start processing the order.'
+            : 'Payment was not confirmed. Please refresh and check the order status.',
+      );
     } catch (e) {
       if (mounted) {
-        _showMessage(
-          'Unable to update order: '
-              '${e.toString().replaceFirst('Exception: ', '')}',
-        );
+        _showMessage('Unable to confirm payment: $e');
       }
     } finally {
       if (mounted) {
         setState(() {
-          _isUpdatingSellerOrder = false;
-          _updatingSellerOrderId = null;
+          _isUpdatingOrder = false;
+          _updatingOrderId = null;
         });
       }
     }
   }
 
-  // BUYER CANCEL ORDER
+  // SELLER: REJECT QR PAYMENT
+  Future<void> _rejectSellerPayment(
+      String orderId,
+      Map<String, dynamic> order,
+      ) async {
+    if (_isUpdatingOrder || _isCancelling) return;
+
+    final uid = _uid;
+
+    if (uid.isEmpty ||
+        _text(order['seller_uid']) != uid) {
+      _showMessage('Only the seller can reject payment.');
+      return;
+    }
+
+    if (_text(order['payment_method']) != 'E-Wallet QR' ||
+        _text(order['status']) != 'Pending Payment' ||
+        _text(order['payment_status']) != 'Submitted' ||
+        order['buyer_payment_submitted'] != true) {
+      _showMessage('There is no pending QR payment to reject.');
+      return;
+    }
+
+    final reason = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _PaymentRejectionDialog(),
+    );
+
+    if (!mounted || reason == null ||
+        reason.trim().isEmpty) {
+      return;
+    }
+
+    setState(() {
+      _isUpdatingOrder = true;
+      _updatingOrderId = orderId;
+    });
+
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      final result = await _database
+          .child('orders/$orderId')
+          .runTransaction(
+            (Object? currentData) {
+          if (currentData == null || currentData is! Map) {
+            return Transaction.abort();
+          }
+
+          final latest =
+          Map<String, dynamic>.from(currentData);
+
+          if (_text(latest['seller_uid']) != uid ||
+              _text(latest['status']) != 'Pending Payment' ||
+              _text(latest['payment_method']) != 'E-Wallet QR' ||
+              _text(latest['payment_status']) != 'Submitted' ||
+              latest['buyer_payment_submitted'] != true) {
+            return Transaction.abort();
+          }
+
+          latest['payment_status'] = 'Not Received';
+          latest['payment_rejection_reason'] =
+              reason.trim();
+          latest['buyer_payment_submitted'] = false;
+
+          return Transaction.success(latest);
+        },
+        applyLocally: false,
+      );
+
+      if (!mounted) return;
+
+      _showMessage(
+        result.committed
+            ? 'Payment rejected. Buyer can resubmit or cancel the order.'
+            : 'Unable to reject payment. Please refresh the order.',
+      );
+    } catch (e) {
+      if (mounted) {
+        _showMessage('Unable to reject payment: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingOrder = false;
+          _updatingOrderId = null;
+        });
+      }
+    }
+  }
+
+  // SELLER: START PROCESSING
+  Future<void> _startProcessing(
+      String orderId,
+      Map<String, dynamic> order,
+      ) async {
+    if (_isUpdatingOrder || _isCancelling) return;
+
+    final uid = _uid;
+
+    if (_text(order['seller_uid']) != uid) {
+      _showMessage('Only the seller can process this order.');
+      return;
+    }
+
+    if (_text(order['status']) != 'Paid' ||
+        _text(order['payment_status']) != 'Paid') {
+      _showMessage('Payment must be confirmed first.');
+      return;
+    }
+
+    final confirmed = await _confirmDialog(
+      title: 'Start Processing?',
+      message: 'Are you ready to process this order?',
+      confirmText: 'Start Processing',
+    );
+
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _isUpdatingOrder = true;
+      _updatingOrderId = orderId;
+    });
+
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      final result = await _database
+          .child('orders/$orderId')
+          .runTransaction(
+            (Object? currentData) {
+          if (currentData == null || currentData is! Map) {
+            return Transaction.abort();
+          }
+
+          final latest =
+          Map<String, dynamic>.from(currentData);
+
+          if (_text(latest['seller_uid']) != uid ||
+              _text(latest['status']) != 'Paid' ||
+              _text(latest['payment_status']) != 'Paid') {
+            return Transaction.abort();
+          }
+
+          latest['status'] = 'Processing';
+          latest['processing_at'] = now;
+          latest['processed_by'] = uid;
+
+          return Transaction.success(latest);
+        },
+        applyLocally: false,
+      );
+
+      if (!mounted) return;
+
+      _showMessage(
+        result.committed
+            ? 'Order is now being processed.'
+            : 'Unable to start processing. Please refresh the order.',
+      );
+    } catch (e) {
+      if (mounted) {
+        _showMessage('Unable to process order: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingOrder = false;
+          _updatingOrderId = null;
+        });
+      }
+    }
+  }
+
+  // BUYER: CONFIRM ITEM RECEIVED
+  Future<void> _confirmItemReceived(
+      String orderId,
+      Map<String, dynamic> order,
+      ) async {
+    if (_isUpdatingOrder || _isCancelling) return;
+
+    final uid = _uid;
+
+    if (uid.isEmpty ||
+        _text(order['buyer_uid']) != uid) {
+      _showMessage('Only the buyer can confirm item received.');
+      return;
+    }
+
+    if (_text(order['status']) != 'Processing' ||
+        _text(order['payment_status']) != 'Paid') {
+      _showMessage('Order is not ready to be completed.');
+      return;
+    }
+
+    final confirmed = await _confirmDialog(
+      title: 'Confirm Item Received?',
+      message:
+      'Have you received the item from the seller and checked that it is as expected?',
+      confirmText: 'Yes, Received',
+      confirmColor: Colors.green,
+    );
+
+    if (!confirmed || !mounted) return;
+
+    setState(() {
+      _isUpdatingOrder = true;
+      _updatingOrderId = orderId;
+    });
+
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      final orderRef = _database.child('orders/$orderId');
+
+      final result = await orderRef.runTransaction(
+            (Object? currentData) {
+          if (currentData == null || currentData is! Map) {
+            return Transaction.abort();
+          }
+
+          final latest =
+          Map<String, dynamic>.from(currentData);
+
+          if (_text(latest['buyer_uid']) != uid ||
+              _text(latest['status']) != 'Processing' ||
+              _text(latest['payment_status']) != 'Paid') {
+            return Transaction.abort();
+          }
+
+          latest['status'] = 'Completed';
+          latest['completed_at'] = now;
+          latest['completed_by'] = uid;
+          latest['buyer_confirmed_received'] = true;
+          latest['buyer_confirmed_received_at'] = now;
+
+          return Transaction.success(latest);
+        },
+        applyLocally: false,
+      );
+
+      if (!result.committed) {
+        throw Exception('Order could not be completed.');
+      }
+
+      final latestOrder =
+      _toMap(result.snapshot.value);
+
+      final productId =
+      _text(latestOrder['product_id']).trim();
+
+      if (productId.isNotEmpty) {
+        final productRef =
+        _database.child('products/$productId');
+
+        await productRef.runTransaction(
+              (Object? currentData) {
+            if (currentData == null || currentData is! Map) {
+              return Transaction.abort();
+            }
+
+            final product =
+            Map<String, dynamic>.from(currentData);
+
+            if (_text(product['status']) != 'Reserved') {
+              return Transaction.abort();
+            }
+
+            product['status'] = 'Sold';
+            product['sold_at'] = now;
+            product['sold_to_uid'] = uid;
+
+            product.remove('reserved_by_uid');
+            product.remove('reserved_at');
+
+            return Transaction.success(product);
+          },
+          applyLocally: false,
+        );
+      }
+
+      if (!mounted) return;
+
+      _showMessage('Thank you! Your order is completed.');
+    } catch (e) {
+      if (mounted) {
+        _showMessage('Unable to complete order: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingOrder = false;
+          _updatingOrderId = null;
+        });
+      }
+    }
+  }
+
+  // BUYER: CANCEL ORDER
+  // Supports Unpaid AND Not Received payment status.
   Future<void> _cancelOrder(
       String orderId,
       Map<String, dynamic> order,
       ) async {
-    if (_isCancelling || _isUpdatingSellerOrder) return;
+    if (_isCancelling || _isUpdatingOrder) return;
 
     final uid = _uid;
 
@@ -284,38 +608,30 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
       return;
     }
 
-    if (_text(order['status']) != 'Pending Payment' ||
-        _text(order['payment_status']) != 'Unpaid') {
+    final currentStatus = _text(order['status']);
+    final currentPaymentStatus =
+    _text(order['payment_status']);
+
+    final canCancel =
+        currentStatus == 'Pending Payment' &&
+            (currentPaymentStatus == 'Unpaid' ||
+                currentPaymentStatus == 'Not Received') &&
+            order['buyer_payment_submitted'] != true;
+
+    if (!canCancel) {
       _showMessage('This order can no longer be cancelled.');
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel Order?'),
-        content: const Text(
-          'Are you sure you want to cancel this order? '
-              'The product may become available to other buyers.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep Order'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Cancel Order'),
-          ),
-        ],
-      ),
+    final confirmed = await _confirmDialog(
+      title: 'Cancel Order?',
+      message:
+      'Are you sure you want to cancel this order? The product will become available to other buyers.',
+      confirmText: 'Yes, Cancel Order',
+      confirmColor: Colors.red,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() {
       _isCancelling = true;
@@ -323,7 +639,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     });
 
     try {
-      final orderRef = _database.child('orders/$orderId');
+      final orderRef =
+      _database.child('orders/$orderId');
 
       final orderResult = await orderRef.runTransaction(
             (Object? currentData) {
@@ -331,11 +648,20 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
             return Transaction.abort();
           }
 
-          final latest = Map<String, dynamic>.from(currentData);
+          final latest =
+          Map<String, dynamic>.from(currentData);
+
+          final latestPaymentStatus =
+          _text(latest['payment_status']);
+
+          final validPaymentStatus =
+              latestPaymentStatus == 'Unpaid' ||
+                  latestPaymentStatus == 'Not Received';
 
           if (_text(latest['buyer_uid']) != uid ||
               _text(latest['status']) != 'Pending Payment' ||
-              _text(latest['payment_status']) != 'Unpaid') {
+              !validPaymentStatus ||
+              latest['buyer_payment_submitted'] == true) {
             return Transaction.abort();
           }
 
@@ -343,6 +669,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
           latest['cancelled_by'] = uid;
           latest['cancelled_at'] =
               DateTime.now().millisecondsSinceEpoch;
+
+          // Preserve payment status and rejection history.
+          latest['buyer_payment_submitted'] = false;
 
           return Transaction.success(latest);
         },
@@ -355,40 +684,42 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
         );
       }
 
-      final latestOrder = _toMap(orderResult.snapshot.value);
-      final productId = _text(latestOrder['product_id']).trim();
+      final latestOrder =
+      _toMap(orderResult.snapshot.value);
+
+      final productId =
+      _text(latestOrder['product_id']).trim();
 
       if (productId.isEmpty) {
-        if (mounted) {
-          _showMessage(
-            'Order cancelled, but product ID is missing. '
-                'Please check Firebase order data.',
-          );
-        }
+        _showMessage(
+          'Order cancelled, but product ID is missing.',
+        );
         return;
       }
 
-      final productRef = _database.child('products/$productId');
+      final productRef =
+      _database.child('products/$productId');
 
-      final productResult = await productRef.runTransaction(
+      final productResult =
+      await productRef.runTransaction(
             (Object? currentData) {
           if (currentData == null || currentData is! Map) {
             return Transaction.abort();
           }
 
-          final product = Map<String, dynamic>.from(currentData);
-          final status = _text(product['status']);
-          final reservedByUid = _text(product['reserved_by_uid']);
+          final product =
+          Map<String, dynamic>.from(currentData);
 
-          if (reservedByUid.isNotEmpty && reservedByUid != uid) {
-            return Transaction.abort();
-          }
+          final reservedByUid =
+          _text(product['reserved_by_uid']);
 
-          if (status != 'Reserved' && status != 'Approved') {
+          if (_text(product['status']) != 'Reserved' ||
+              reservedByUid != uid) {
             return Transaction.abort();
           }
 
           product['status'] = 'Approved';
+
           product.remove('reserved_by_uid');
           product.remove('reserved_at');
 
@@ -401,16 +732,12 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
 
       _showMessage(
         productResult.committed
-            ? 'Order cancelled. Product reservation cleared successfully.'
-            : 'Order cancelled, but the product reservation was not cleared. '
-            'Please check the product data in Firebase.',
+            ? 'Order cancelled successfully. Product is available again.'
+            : 'Order cancelled, but product reservation could not be released. Please check Firebase.',
       );
     } catch (e) {
       if (mounted) {
-        _showMessage(
-          'Unable to cancel order: '
-              '${e.toString().replaceFirst('Exception: ', '')}',
-        );
+        _showMessage('Unable to cancel order: $e');
       }
     } finally {
       if (mounted) {
@@ -460,7 +787,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
         icon: Icon(icon, size: 18),
         label: Text(
           label,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
@@ -517,37 +846,63 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: orders.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      separatorBuilder: (_, __) =>
+      const SizedBox(height: 14),
       itemBuilder: (context, index) {
         final order = orders[index];
 
         final orderId = _text(order['order_id']);
-        final status = _text(order['status'], 'Unknown');
+        final status =
+        _text(order['status'], 'Unknown');
         final paymentStatus =
         _text(order['payment_status'], 'Unknown');
+        final paymentMethod =
+        _text(order['payment_method'], 'Unknown');
+
         final productName =
         _text(order['product_name'], 'Unnamed product');
         final image = _text(order['product_image']);
         final price = _price(order['price']);
 
+        final isQr = paymentMethod == 'E-Wallet QR';
+        final isCod = paymentMethod.toUpperCase() == 'COD';
+
+        final buyerSubmittedPayment =
+            order['buyer_payment_submitted'] == true;
+
+        // BUYER CAN CANCEL UNPAID OR REJECTED PAYMENT.
         final canCancel = isBuying &&
             status == 'Pending Payment' &&
-            paymentStatus == 'Unpaid';
+            (paymentStatus == 'Unpaid' ||
+                paymentStatus == 'Not Received') &&
+            !buyerSubmittedPayment;
+
+        final canConfirmPayment = !isBuying &&
+            status == 'Pending Payment' &&
+            ((isQr &&
+                paymentStatus == 'Submitted' &&
+                buyerSubmittedPayment) ||
+                (isCod && paymentStatus == 'Unpaid'));
+
+        final canRejectPayment = !isBuying &&
+            isQr &&
+            status == 'Pending Payment' &&
+            paymentStatus == 'Submitted' &&
+            buyerSubmittedPayment;
+
+        final canStartProcessing = !isBuying &&
+            status == 'Paid' &&
+            paymentStatus == 'Paid';
+
+        final canConfirmReceived = isBuying &&
+            status == 'Processing' &&
+            paymentStatus == 'Paid';
 
         final isThisCancelling =
             _isCancelling && _cancellingOrderId == orderId;
 
         final isThisUpdating =
-            _isUpdatingSellerOrder &&
-                _updatingSellerOrderId == orderId;
-
-        // Seller actions only appear for the relevant order state.
-        final canStartProcessing = !isBuying &&
-            status == 'Paid' &&
-            paymentStatus == 'Paid';
-
-        final canCompleteOrder =
-            !isBuying && status == 'Processing';
+            _isUpdatingOrder && _updatingOrderId == orderId;
 
         return Material(
           color: Colors.white,
@@ -559,7 +914,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(
+                  color: Colors.grey.shade200,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,8 +944,10 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: _statusColor(status).withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(20),
+                            color: _statusColor(status)
+                                .withOpacity(0.12),
+                            borderRadius:
+                            BorderRadius.circular(20),
                           ),
                           child: Text(
                             status,
@@ -603,7 +962,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 14),
+
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -631,7 +992,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
                           children: [
                             Text(
                               productName,
@@ -666,24 +1028,72 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                       ),
                     ],
                   ),
+
                   const Divider(height: 26),
+
                   _infoRow(
                     'Order ID',
                     orderId.isEmpty ? 'Unavailable' : orderId,
                   ),
                   const SizedBox(height: 7),
-                  _infoRow('Order date', _formatDate(order['created_at'])),
+                  _infoRow(
+                    'Order date',
+                    _formatDate(order['created_at']),
+                  ),
                   const SizedBox(height: 7),
                   _infoRow('Payment', paymentStatus),
-                  if (status == 'Cancelled' &&
-                      order['cancelled_at'] != null) ...[
-                    const SizedBox(height: 7),
-                    _infoRow(
-                      'Cancelled on',
-                      _formatDate(order['cancelled_at']),
+                  const SizedBox(height: 7),
+                  _infoRow('Method', paymentMethod),
+
+                  if (paymentStatus == 'Not Received') ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.07),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Seller reason: ${_text(order['payment_rejection_reason'], 'Please submit a new payment receipt.')}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.red.shade800,
+                        ),
+                      ),
                     ),
                   ],
+
+                  if (isQr &&
+                      !isBuying &&
+                      status == 'Pending Payment' &&
+                      paymentStatus != 'Not Received') ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: buyerSubmittedPayment
+                            ? Colors.green.withOpacity(0.08)
+                            : Colors.orange.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        buyerSubmittedPayment
+                            ? 'Buyer has submitted a payment notice. Please check your bank/e-wallet account.'
+                            : 'Waiting for buyer to submit a payment notice.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: buyerSubmittedPayment
+                              ? Colors.green.shade800
+                              : Colors.orange.shade800,
+                        ),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 10),
+
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -704,19 +1114,25 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                     ],
                   ),
 
-                  // BUYER: Continue Payment
+                  // BUYER: CONTINUE OR RESUBMIT PAYMENT
                   if (isBuying &&
                       status == 'Pending Payment' &&
-                      paymentStatus == 'Unpaid') ...[
+                      (paymentStatus == 'Unpaid' ||
+                          paymentStatus == 'Not Received')) ...[
                     const SizedBox(height: 14),
                     _actionButton(
-                      label: 'Continue Payment',
+                      label: paymentStatus == 'Not Received'
+                          ? 'Resubmit Payment'
+                          : 'Continue Payment',
                       icon: Icons.payment,
-                      onPressed: _isCancelling
+                      onPressed:
+                      _isCancelling || _isUpdatingOrder
                           ? null
                           : () {
                         if (orderId.isEmpty) {
-                          _showMessage('Order ID is unavailable.');
+                          _showMessage(
+                            'Order ID is unavailable.',
+                          );
                           return;
                         }
 
@@ -724,27 +1140,36 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                           context,
                           MaterialPageRoute(
                             builder: (_) =>
-                                PaymentScreen(orderId: orderId),
+                                PaymentScreen(
+                                  orderId: orderId,
+                                ),
                           ),
                         );
                       },
                     ),
                   ],
 
-                  // BUYER: Cancel Order
+                  // BUYER: CANCEL ORDER
                   if (canCancel) ...[
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
-                        onPressed: _isCancelling ||
-                            _isUpdatingSellerOrder
+                        onPressed:
+                        _isCancelling || _isUpdatingOrder
                             ? null
-                            : () => _cancelOrder(orderId, order),
+                            : () => _cancelOrder(
+                          orderId,
+                          order,
+                        ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.red,
-                          side: const BorderSide(color: Colors.red),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(
+                            color: Colors.red,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -753,7 +1178,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                             ? const SizedBox(
                           width: 19,
                           height: 19,
-                          child: CircularProgressIndicator(
+                          child:
+                          CircularProgressIndicator(
                             strokeWidth: 2,
                           ),
                         )
@@ -762,38 +1188,93 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                     ),
                   ],
 
-                  // SELLER: Start processing only after confirmed payment.
+                  // SELLER: CONFIRM PAYMENT
+                  if (canConfirmPayment) ...[
+                    const SizedBox(height: 14),
+                    _actionButton(
+                      label: isQr
+                          ? 'Confirm QR Payment'
+                          : 'Confirm Cash Received',
+                      icon: Icons.verified_outlined,
+                      color: Colors.teal,
+                      onPressed:
+                      _isUpdatingOrder || _isCancelling
+                          ? null
+                          : () => _confirmSellerPayment(
+                        orderId,
+                        order,
+                      ),
+                    ),
+                  ],
+
+                  // SELLER: REJECT PAYMENT
+                  if (canRejectPayment) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed:
+                        _isUpdatingOrder || _isCancelling
+                            ? null
+                            : () => _rejectSellerPayment(
+                          orderId,
+                          order,
+                        ),
+                        icon: const Icon(
+                          Icons.cancel_outlined,
+                        ),
+                        label: const Text(
+                          'Payment Not Received',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          side: const BorderSide(
+                            color: Colors.red,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // SELLER: START PROCESSING
                   if (canStartProcessing) ...[
                     const SizedBox(height: 14),
                     _actionButton(
                       label: 'Start Processing',
                       icon: Icons.inventory_2_outlined,
-                      onPressed: _isUpdatingSellerOrder ||
-                          _isCancelling
+                      onPressed:
+                      _isUpdatingOrder || _isCancelling
                           ? null
-                          : () => _updateSellerOrderStatus(
+                          : () => _startProcessing(
                         orderId,
                         order,
-                        'Processing',
                       ),
                     ),
                   ],
 
-                  // SELLER: Complete an order being processed.
-                  if (canCompleteOrder) ...[
+                  // BUYER: CONFIRM ITEM RECEIVED
+                  if (canConfirmReceived) ...[
                     const SizedBox(height: 14),
                     _actionButton(
-                      label: 'Mark as Completed',
+                      label: 'Confirm Item Received',
                       icon: Icons.check_circle_outline,
-                      onPressed: _isUpdatingSellerOrder ||
-                          _isCancelling
+                      color: Colors.green,
+                      onPressed:
+                      _isUpdatingOrder || _isCancelling
                           ? null
-                          : () => _updateSellerOrderStatus(
+                          : () => _confirmItemReceived(
                         orderId,
                         order,
-                        'Completed',
                       ),
-                      color: Colors.green,
                     ),
                   ],
 
@@ -803,7 +1284,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                       child: SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
                       ),
                     ),
                   ],
@@ -821,9 +1304,13 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     if (_uid.isEmpty) {
       return Scaffold(
         backgroundColor: backgroundColor,
-        appBar: AppBar(title: const Text('My Transactions')),
+        appBar: AppBar(
+          title: const Text('My Transactions'),
+        ),
         body: const Center(
-          child: Text('Please log in to view your transactions.'),
+          child: Text(
+            'Please log in to view your transactions.',
+          ),
         ),
       );
     }
@@ -864,23 +1351,26 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Unable to load transactions. '
-                      'Please check your Firebase Database Rules.',
+                  'Unable to load transactions. Please check your Firebase Database Rules.',
                   textAlign: TextAlign.center,
                 ),
               ),
             );
           }
 
-          if (snapshot.connectionState == ConnectionState.waiting &&
+          if (snapshot.connectionState ==
+              ConnectionState.waiting &&
               !snapshot.hasData) {
             return const Center(
               child: CircularProgressIndicator(),
             );
           }
 
-          final buyingOrders = <Map<String, dynamic>>[];
-          final sellingOrders = <Map<String, dynamic>>[];
+          final buyingOrders =
+          <Map<String, dynamic>>[];
+
+          final sellingOrders =
+          <Map<String, dynamic>>[];
 
           final value = snapshot.data?.snapshot.value;
 
@@ -888,7 +1378,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
             value.forEach((key, rawOrder) {
               if (rawOrder is! Map) return;
 
-              final order = Map<String, dynamic>.from(rawOrder);
+              final order =
+              Map<String, dynamic>.from(rawOrder);
+
               order['order_id'] ??= key.toString();
 
               if (_text(order['buyer_uid']) == _uid) {
@@ -914,12 +1406,97 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen>
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildOrderList(buyingOrders, isBuying: true),
-              _buildOrderList(sellingOrders, isBuying: false),
+              _buildOrderList(
+                buyingOrders,
+                isBuying: true,
+              ),
+              _buildOrderList(
+                sellingOrders,
+                isBuying: false,
+              ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+// PAYMENT REJECTION DIALOG
+class _PaymentRejectionDialog extends StatefulWidget {
+  const _PaymentRejectionDialog();
+
+  @override
+  State<_PaymentRejectionDialog> createState() =>
+      _PaymentRejectionDialogState();
+}
+
+class _PaymentRejectionDialogState
+    extends State<_PaymentRejectionDialog> {
+  final TextEditingController _controller =
+  TextEditingController();
+
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final reason = _controller.text.trim();
+
+    if (reason.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please enter a reason.';
+      });
+      return;
+    }
+
+    Navigator.of(context).pop(reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Payment Not Received'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Please explain why you cannot confirm this payment.',
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _controller,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: 'Enter rejection reason...',
+              errorText: _errorMessage,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _submit,
+          child: const Text('Submit'),
+        ),
+      ],
     );
   }
 }

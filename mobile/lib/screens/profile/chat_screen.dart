@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
@@ -24,15 +26,56 @@ class _ChatScreenState extends State<ChatScreen> {
   static const Color backgroundColor = Color(0xFFF8F9FB);
 
   final ChatService _chatService = ChatService();
+
   final TextEditingController _messageController =
   TextEditingController();
+
   final ScrollController _scrollController = ScrollController();
+
+  StreamSubscription<DatabaseEvent>? _messageSubscription;
 
   bool _sending = false;
   String? _errorMessage;
 
   String get _currentUid =>
       FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+
+    _markAsRead();
+
+    // Listen for new messages while this chat is open.
+    _messageSubscription =
+        _chatService.streamMessages(widget.chatId).listen(
+              (event) {
+            _markAsRead();
+          },
+          onError: (error) {
+            debugPrint('Message read listener error: $error');
+          },
+        );
+  }
+
+  // Mark both chat messages and related notifications as read.
+  Future<void> _markAsRead() async {
+    if (_currentUid.isEmpty) return;
+
+    try {
+      // Update unread message timestamp.
+      await _chatService.markChatAsRead(
+        chatId: widget.chatId,
+      );
+
+      // Update related New Message notifications.
+      await _chatService.markChatNotificationsAsRead(
+        chatId: widget.chatId,
+      );
+    } catch (e) {
+      debugPrint('Unable to mark chat and notifications as read: $e');
+    }
+  }
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
@@ -54,6 +97,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
       _messageController.clear();
 
+      // Keep the current user's read status updated.
+      await _markAsRead();
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scrollController.hasClients) {
           _scrollController.animateTo(
@@ -67,7 +113,8 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = 'Message could not be sent. Please try again.';
+        _errorMessage =
+        'Message could not be sent. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -80,6 +127,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _messageSubscription?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -145,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
 
                 final messages = <Map<String, dynamic>>[];
+
                 final value = snapshot.data?.snapshot.value;
 
                 if (value is Map) {
@@ -168,6 +217,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   final timeA = a['created_at'] is num
                       ? (a['created_at'] as num).toInt()
                       : 0;
+
                   final timeB = b['created_at'] is num
                       ? (b['created_at'] as num).toInt()
                       : 0;
@@ -199,7 +249,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text(
                             'Send a message about this product.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.black54),
+                            style: TextStyle(
+                              color: Colors.black54,
+                            ),
                           ),
                         ],
                       ),
@@ -213,6 +265,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final message = messages[index];
+
                     final isMe =
                         message['sender_uid'] == _currentUid;
 
@@ -231,7 +284,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           vertical: 11,
                         ),
                         decoration: BoxDecoration(
-                          color: isMe ? primaryColor : Colors.white,
+                          color: isMe
+                              ? primaryColor
+                              : Colors.white,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(16),
                             topRight: const Radius.circular(16),
@@ -262,7 +317,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
           if (_errorMessage != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+              ),
               child: Text(
                 _errorMessage!,
                 style: const TextStyle(
@@ -277,7 +334,9 @@ class _ChatScreenState extends State<ChatScreen> {
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(
-                top: BorderSide(color: Color(0xFFEAEAEA)),
+                top: BorderSide(
+                  color: Color(0xFFEAEAEA),
+                ),
               ),
             ),
             child: SafeArea(
@@ -302,7 +361,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius:
+                          BorderRadius.circular(24),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -313,7 +373,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     height: 46,
                     width: 46,
                     child: IconButton.filled(
-                      onPressed: _sending ? null : _sendMessage,
+                      onPressed:
+                      _sending ? null : _sendMessage,
                       style: IconButton.styleFrom(
                         backgroundColor: primaryColor,
                         foregroundColor: Colors.white,

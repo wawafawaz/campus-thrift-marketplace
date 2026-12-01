@@ -21,7 +21,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
 
   User? get currentUser => FirebaseAuth.instance.currentUser;
 
-  // Get product IDs with a completed order belonging to this seller.
+  // Get product IDs with completed orders belonging to this seller.
   Set<String> _getCompletedProductIds(
       DataSnapshot snapshot,
       String sellerUid,
@@ -64,17 +64,20 @@ class _MyListingScreenState extends State<MyListingScreen> {
     return completedProductIds;
   }
 
+  // Delete product.
   Future<void> _deleteProduct(String productId) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Listing'),
         content: const Text(
           'Are you sure you want to delete this listing?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
             child: const Text('Cancel'),
           ),
           ElevatedButton(
@@ -82,7 +85,9 @@ class _MyListingScreenState extends State<MyListingScreen> {
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
             child: const Text('Delete'),
           ),
         ],
@@ -112,17 +117,20 @@ class _MyListingScreenState extends State<MyListingScreen> {
     }
   }
 
+  // Mark product as Sold.
   Future<void> _markAsSold(String productId) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Mark as Sold'),
         content: const Text(
           'Are you sure you want to mark this product as sold?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
             child: const Text('Cancel'),
           ),
           ElevatedButton(
@@ -130,7 +138,9 @@ class _MyListingScreenState extends State<MyListingScreen> {
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
             child: const Text('Mark as Sold'),
           ),
         ],
@@ -160,6 +170,51 @@ class _MyListingScreenState extends State<MyListingScreen> {
     }
   }
 
+  // Request to put manually sold product back on the shelf.
+  Future<void> _requestRelist(String productId) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return const _RelistReasonDialog();
+      },
+    );
+
+    if (!mounted) return;
+
+    if (reason == null || reason.trim().isEmpty) {
+      return;
+    }
+
+    try {
+      await productService.requestRelist(
+        id: productId,
+        reason: reason.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Re-list request submitted. '
+                'Waiting for admin approval.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to submit request: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // Navigate to Edit Listing.
   void _editProduct(
       String productId,
       Map<String, dynamic> item,
@@ -175,6 +230,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
     );
   }
 
+  // Empty state.
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
@@ -217,6 +273,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
     );
   }
 
+  // Product image.
   Widget _buildProductImage(Map<String, dynamic> item) {
     final imageUrl =
     (item['imageUrl'] ?? item['image'] ?? '').toString();
@@ -249,6 +306,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
     );
   }
 
+  // Product status badge.
   Widget _buildStatus(String status) {
     final normalizedStatus = status.trim().toLowerCase();
 
@@ -262,22 +320,27 @@ class _MyListingScreenState extends State<MyListingScreen> {
         statusColor = Colors.green.shade700;
         background = Colors.green.shade50;
         break;
+
       case 'reserved':
         statusColor = Colors.orange.shade800;
         background = Colors.orange.shade50;
         break;
+
       case 'sold':
         statusColor = Colors.grey.shade700;
         background = Colors.grey.shade200;
         break;
+
       case 'pending':
         statusColor = Colors.blueGrey.shade700;
         background = Colors.blueGrey.shade50;
         break;
+
       case 'rejected':
         statusColor = Colors.red.shade700;
         background = Colors.red.shade50;
         break;
+
       default:
         statusColor = Colors.grey.shade700;
         background = Colors.grey.shade100;
@@ -303,20 +366,36 @@ class _MyListingScreenState extends State<MyListingScreen> {
     );
   }
 
+  // Product card.
   Widget _buildProductCard(
       String productId,
       Map<String, dynamic> item, {
         required bool hasCompletedOrder,
       }) {
-    final name = (item['name'] ?? 'Untitled Product').toString();
+    final name =
+    (item['name'] ?? 'Untitled Product').toString();
+
     final price = item['price'] ?? 0;
-    final status = (item['status'] ?? 'Pending').toString();
+
+    final status =
+    (item['status'] ?? 'Pending').toString();
+
     final normalizedStatus = status.trim().toLowerCase();
 
     final isSold = normalizedStatus == 'sold';
     final isReserved = normalizedStatus == 'reserved';
 
-    // Reserved listings can be marked Sold only after an order is Completed.
+    final relistData = item['relist_request'] is Map
+        ? Map<String, dynamic>.from(item['relist_request'])
+        : <String, dynamic>{};
+
+    final relistStatus =
+    (relistData['status'] ?? '').toString().toLowerCase();
+
+    final soldSource =
+    (item['sold_source'] ?? '').toString().toLowerCase();
+
+    // Allow marking as sold for available products.
     final canMarkAsSold = !isSold &&
         (
             normalizedStatus == 'approved' ||
@@ -325,8 +404,15 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 (isReserved && hasCompletedOrder)
         );
 
-    // Keep Edit unavailable for Reserved and Sold listings.
+    // Cannot edit Reserved or Sold products.
     final canEdit = !isSold && !isReserved;
+
+    // Only manually sold products without completed orders
+    // can request to be listed again.
+    final canRequestRelist = isSold &&
+        !hasCompletedOrder &&
+        soldSource != 'order' &&
+        relistStatus != 'pending';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -373,7 +459,9 @@ class _MyListingScreenState extends State<MyListingScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
+
                     _buildStatus(status),
+
                     if (isReserved && hasCompletedOrder) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -385,65 +473,138 @@ class _MyListingScreenState extends State<MyListingScreen> {
                         ),
                       ),
                     ],
+
+                    if (isSold && relistStatus == 'pending') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Re-list request pending admin approval',
+                        style: TextStyle(
+                          color: Colors.orange.shade800,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+
+                    if (isSold && relistStatus == 'rejected') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Re-list request rejected',
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      if ((relistData['admin_reason'] ?? '')
+                          .toString()
+                          .isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Admin reason: '
+                                '${relistData['admin_reason']}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
+
           const SizedBox(height: 14),
           const Divider(height: 1),
           const SizedBox(height: 12),
-          Row(
+
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _deleteProduct(productId),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Delete'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade600,
-                    side: BorderSide(color: Colors.red.shade200),
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+              OutlinedButton.icon(
+                onPressed: () => _deleteProduct(productId),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                ),
+                label: const Text('Delete'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: BorderSide(
+                    color: Colors.red.shade200,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 11,
+                    horizontal: 12,
                   ),
                 ),
               ),
 
-              // Edit is independent from the Sold button.
-              if (canEdit) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _editProduct(productId, item),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Edit'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: primaryColor,
-                      side: const BorderSide(color: primaryColor),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+              if (canEdit)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _editProduct(productId, item);
+                  },
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                  ),
+                  label: const Text('Edit'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: primaryColor,
+                    side: const BorderSide(
+                      color: primaryColor,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 11,
+                      horizontal: 12,
                     ),
                   ),
                 ),
-              ],
 
-              // IMPORTANT: Sold is outside the canEdit condition.
-              if (canMarkAsSold) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _markAsSold(productId),
-                    icon: const Icon(
-                      Icons.check_circle_outline,
-                      size: 18,
-                    ),
-                    label: const Text('Sold'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+              if (canMarkAsSold)
+                ElevatedButton.icon(
+                  onPressed: () => _markAsSold(productId),
+                  icon: const Icon(
+                    Icons.check_circle_outline,
+                    size: 18,
+                  ),
+                  label: const Text('Sold'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 11,
+                      horizontal: 12,
                     ),
                   ),
                 ),
-              ],
+
+              if (canRequestRelist)
+                ElevatedButton.icon(
+                  onPressed: () => _requestRelist(productId),
+                  icon: const Icon(
+                    Icons.refresh,
+                    size: 18,
+                  ),
+                  label: const Text(
+                    'Re-put on Shelf',
+                    textAlign: TextAlign.center,
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 11,
+                      horizontal: 12,
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -478,14 +639,18 @@ class _MyListingScreenState extends State<MyListingScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(
+          color: Colors.black87,
+        ),
       ),
       body: StreamBuilder<DatabaseEvent>(
         stream: productService.getProducts().onValue,
         builder: (context, productSnapshot) {
           if (productSnapshot.hasError) {
             return const Center(
-              child: Text('Unable to load listings. Please try again.'),
+              child: Text(
+                'Unable to load listings. Please try again.',
+              ),
             );
           }
 
@@ -501,7 +666,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
 
           final products = <MapEntry<String, dynamic>>[];
 
-          final productValue = productSnapshot.data?.snapshot.value;
+          final productValue =
+              productSnapshot.data?.snapshot.value;
 
           if (productValue is Map) {
             final productMap =
@@ -546,7 +712,12 @@ class _MyListingScreenState extends State<MyListingScreen> {
                   : <String>{};
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  24,
+                ),
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -578,7 +749,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${products.length} listing${products.length == 1 ? '' : 's'}',
+                                '${products.length} listing'
+                                    '${products.length == 1 ? '' : 's'}',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 13,
@@ -590,6 +762,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                       ],
                     ),
                   ),
+
                   ...products.map((entry) {
                     return _buildProductCard(
                       entry.key,
@@ -604,6 +777,96 @@ class _MyListingScreenState extends State<MyListingScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+// Separate dialog widget.
+// The TextEditingController is disposed when this dialog is removed.
+class _RelistReasonDialog extends StatefulWidget {
+  const _RelistReasonDialog({super.key});
+
+  @override
+  State<_RelistReasonDialog> createState() =>
+      _RelistReasonDialogState();
+}
+
+class _RelistReasonDialogState
+    extends State<_RelistReasonDialog> {
+  final TextEditingController _reasonController =
+  TextEditingController();
+
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final reason = _reasonController.text.trim();
+
+    if (reason.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please enter your reason.';
+      });
+      return;
+    }
+
+    Navigator.of(context).pop(reason);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Request Re-list'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Please explain why you want to put this '
+                'product back on the shelf.',
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _reasonController,
+            maxLines: 4,
+            maxLength: 300,
+            onChanged: (_) {
+              if (_errorMessage != null) {
+                setState(() {
+                  _errorMessage = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              hintText: 'Enter your reason...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              errorText: _errorMessage,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF4F46E5),
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Submit Request'),
+        ),
+      ],
     );
   }
 }

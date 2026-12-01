@@ -60,10 +60,9 @@ class ProductService {
     });
   }
 
-  /// Mark a product as Sold.
-  ///
-  /// A Reserved product can only become Sold when an order for that
-  /// product is Completed and belongs to the currently logged-in seller.
+  // Mark a product as Sold.
+  // Manual Sold products can request to be listed again.
+  // Products sold through completed orders cannot be relisted.
   Future<void> markAsSold(String id) async {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -73,7 +72,6 @@ class ProductService {
 
     final productRef = ref.child(id);
 
-    // Verify product ownership and current status first.
     final productSnapshot = await productRef.get();
 
     if (!productSnapshot.exists || productSnapshot.value is! Map) {
@@ -95,14 +93,15 @@ class ProductService {
       throw Exception('This product is already sold.');
     }
 
-    // Approved/Available/Active listings can be manually marked Sold.
     final isAvailable = [
       'approved',
       'available',
       'active',
     ].contains(currentStatus);
 
-    // Reserved listings require a completed order belonging to this seller.
+    var soldSource = 'manual';
+
+    // Reserved products require a completed order.
     if (currentStatus == 'reserved') {
       final ordersSnapshot =
       await FirebaseDatabase.instance.ref('orders').get();
@@ -115,11 +114,9 @@ class ProductService {
         );
 
         for (final entry in orders.entries) {
-          final value = entry.value;
+          if (entry.value is! Map) continue;
 
-          if (value is! Map) continue;
-
-          final order = Map<dynamic, dynamic>.from(value);
+          final order = Map<dynamic, dynamic>.from(entry.value as Map);
 
           final orderProductId =
           (order['product_id'] ?? '').toString();
@@ -145,13 +142,14 @@ class ProductService {
               'after its order is Completed.',
         );
       }
+
+      soldSource = 'order';
     } else if (!isAvailable) {
       throw Exception(
         'This product cannot be marked as Sold in its current status.',
       );
     }
 
-    // Recheck ownership and status before updating the product.
     final result = await productRef.runTransaction((currentData) {
       if (currentData == null || currentData is! Map) {
         return Transaction.abort();
@@ -167,17 +165,14 @@ class ProductService {
       final latestStatus =
       (latestProduct['status'] ?? '').toString().toLowerCase();
 
-      if (latestStatus == 'sold') {
-        return Transaction.abort();
-      }
-
-      // Do not let the product become Sold if its status changed
-      // while the operation was running.
-      if (latestStatus != currentStatus) {
+      if (latestStatus == 'sold' || latestStatus != currentStatus) {
         return Transaction.abort();
       }
 
       latestProduct['status'] = 'Sold';
+      latestProduct['sold_source'] = soldSource;
+      latestProduct['sold_at'] = ServerValue.timestamp;
+      latestProduct['sold_by_uid'] = user.uid;
 
       return Transaction.success(latestProduct);
     });
@@ -185,6 +180,139 @@ class ProductService {
     if (!result.committed) {
       throw Exception(
         'Unable to mark as Sold. Please refresh and try again.',
+      );
+    }
+  }
+
+  // Seller requests to put a manually marked Sold product
+  // back on the shelf. Admin approval is required.
+  Future<void> requestRelist({
+    required String id,
+    required String reason,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('Please log in first.');
+    }
+
+    final cleanReason = reason.trim();
+
+    if (cleanReason.isEmpty) {
+      throw Exception('Please provide a reason.');
+    }
+
+    final productRef = ref.child(id);
+
+    final productSnapshot = await productRef.get();
+
+    if (!productSnapshot.exists || productSnapshot.value is! Map) {
+      throw Exception('Product not found.');
+    }
+
+    final product = Map<dynamic, dynamic>.from(
+      productSnapshot.value as Map,
+    );
+
+    if (product['created_by_uid']?.toString() != user.uid) {
+      throw Exception('You can only request your own listing.');
+    }
+
+    if ((product['status'] ?? '').toString().toLowerCase() != 'sold') {
+      throw Exception('Only Sold products can be submitted.');
+    }
+
+    if ((product['sold_source'] ?? '').toString().toLowerCase() ==
+        'order') {
+      throw Exception(
+        'This product was sold through a completed order '
+            'and cannot be relisted.',
+      );
+    }
+
+    // Additional check against completed order history.
+    final ordersSnapshot =
+    await FirebaseDatabase.instance.ref('orders').get();
+
+    if (ordersSnapshot.exists && ordersSnapshot.value is Map) {
+      final orders = Map<dynamic, dynamic>.from(
+        ordersSnapshot.value as Map,
+      );
+
+      for (final entry in orders.entries) {
+        if (entry.value is! Map) continue;
+
+        final order = Map<dynamic, dynamic>.from(entry.value as Map);
+
+        final orderProductId =
+        (order['product_id'] ?? '').toString();
+
+        final sellerUid =
+        (order['seller_uid'] ?? '').toString();
+
+        final orderStatus =
+        (order['status'] ?? '').toString().toLowerCase();
+
+        if (orderProductId == id &&
+            sellerUid == user.uid &&
+            orderStatus == 'completed') {
+          throw Exception(
+            'This product already has a completed order '
+                'and cannot be relisted.',
+          );
+        }
+      }
+    }
+
+    // Submit request using a transaction.
+    final result = await productRef.runTransaction((currentData) {
+      if (currentData == null || currentData is! Map) {
+        return Transaction.abort();
+      }
+
+      final latestProduct =
+      Map<dynamic, dynamic>.from(currentData);
+
+      if (latestProduct['created_by_uid']?.toString() != user.uid) {
+        return Transaction.abort();
+      }
+
+      if ((latestProduct['status'] ?? '').toString().toLowerCase() !=
+          'sold') {
+        return Transaction.abort();
+      }
+
+      if ((latestProduct['sold_source'] ?? '').toString().toLowerCase() ==
+          'order') {
+        return Transaction.abort();
+      }
+
+      final existingRequest = latestProduct['relist_request'];
+
+      if (existingRequest is Map &&
+          (existingRequest['status'] ?? '')
+              .toString()
+              .toLowerCase() ==
+              'pending') {
+        return Transaction.abort();
+      }
+
+      latestProduct['relist_request'] = {
+        'status': 'Pending',
+        'reason': cleanReason,
+        'requested_by_uid': user.uid,
+        'requested_at': ServerValue.timestamp,
+        'reviewed_at': null,
+        'reviewed_by': null,
+        'admin_reason': '',
+      };
+
+      return Transaction.success(latestProduct);
+    });
+
+    if (!result.committed) {
+      throw Exception(
+        'Unable to submit request. Please refresh and try again.',
       );
     }
   }

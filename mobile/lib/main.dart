@@ -15,6 +15,7 @@ import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'screens/profile/notification_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -50,6 +51,7 @@ class MyApp extends StatelessWidget {
         '/profile': (context) => const ProfileScreen(),
         '/createListing': (context) => const CreateListingScreen(),
         '/productDetails': (context) => const ProductDetailsScreen(),
+        '/notifications': (context) => const NotificationScreen(),
       },
     );
   }

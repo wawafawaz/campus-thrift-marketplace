@@ -1,8 +1,11 @@
 
+import 'dart:convert';
+
 import 'package:campus_thrift_marketplace/screens/profile/my_addresses_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'edit_profile_screen.dart';
 import '../auth/login_screen.dart';
@@ -11,12 +14,175 @@ import '../product/favourite_listing_screen.dart';
 import '../product/transaction_history_screen.dart';
 import '../report/my_reports_screen.dart';
 import '../report/my_complaints_screen.dart';
+import 'payment_setting_screen.dart';
+
+// Change this to your computer's IPv4 address.
+// Example: http://192.168.1.105:8000
+const String apiBaseUrl = 'http://10.107.173.115:8000';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static const Color primaryColor = Color(0xFF4F46E5);
   static const Color backgroundColor = Color(0xFFF8F9FB);
+
+  // DELETE ACCOUNT FUNCTION
+  Future<void> _deleteAccount(BuildContext context) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text('Delete Account?'),
+          content: const Text(
+            'Are you sure you want to permanently delete '
+                'your UniThrift account? This action cannot be undone. '
+                'Please complete or cancel all active transactions first.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Delete Account'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true || !context.mounted) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please log in again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    // Show loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) {
+        return const Center(
+          child: CircularProgressIndicator(
+            color: primaryColor,
+          ),
+        );
+      },
+    );
+
+    http.Response response;
+
+    try {
+      // Get Firebase ID Token
+      final idToken = await user.getIdToken(true);
+
+      if (idToken == null) {
+        throw Exception('Unable to verify your account.');
+      }
+
+      // Send DELETE request to Laravel
+      response = await http.delete(
+        Uri.parse('$apiBaseUrl/api/account'),
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+      ).timeout(
+        const Duration(seconds: 30),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      // Close loading dialog
+      Navigator.of(context, rootNavigator: true).pop();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connection error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+
+    // Close loading dialog
+    Navigator.of(context, rootNavigator: true).pop();
+
+    Map<String, dynamic> result;
+
+    try {
+      result = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid response from server.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (response.statusCode == 200 &&
+        result['success'] == true) {
+      // Account has been deleted by Laravel.
+      await FirebaseAuth.instance.signOut();
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your account has been deleted successfully.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        ),
+            (route) => false,
+      );
+    } else {
+      // Display Laravel error message
+      final message = result['message']?.toString() ??
+          'Unable to delete your account. Please try again.';
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,8 +383,7 @@ class ProfileScreen extends StatelessWidget {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                const EditProfileScreen(),
+                                builder: (_) => const EditProfileScreen(),
                               ),
                             );
                           },
@@ -290,6 +455,23 @@ class ProfileScreen extends StatelessWidget {
 
                 const SizedBox(height: 12),
 
+                // PAYMENT SETTINGS
+                _menuCard(
+                  icon: Icons.qr_code_2,
+                  title: 'Payment Settings',
+                  subtitle: 'Manage your e-wallet payment QR code',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PaymentSettingsScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
                 // MY ORDERS
                 _menuCard(
                   icon: Icons.receipt_long_outlined,
@@ -316,8 +498,7 @@ class ProfileScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                        const FavouriteListingScreen(),
+                        builder: (_) => const FavouriteListingScreen(),
                       ),
                     );
                   },
@@ -356,6 +537,7 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
+
                 const SizedBox(height: 24),
 
                 const Padding(
@@ -428,6 +610,18 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
+
+                const SizedBox(height: 12),
+
+                // DELETE ACCOUNT
+                _menuCard(
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Delete Account',
+                  subtitle: 'Permanently delete your account',
+                  color: Colors.red,
+                  showArrow: false,
+                  onTap: () => _deleteAccount(context),
+                ),
               ],
             ),
           );
@@ -489,9 +683,11 @@ class ProfileScreen extends StatelessWidget {
           size: 16,
           color: Colors.grey,
         )
-            : const Icon(
-          Icons.logout_rounded,
-          color: Colors.redAccent,
+            : Icon(
+          title == 'Delete Account'
+              ? Icons.delete_forever_outlined
+              : Icons.logout_rounded,
+          color: color,
           size: 20,
         ),
         onTap: onTap,
