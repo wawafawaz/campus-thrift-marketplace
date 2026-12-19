@@ -85,6 +85,13 @@ class AuthService {
     return 'Your account is not active. Please contact the administrator.';
   }
 
+  // FORGOT PASSWORD
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _auth.sendPasswordResetEmail(
+      email: email.trim().toLowerCase(),
+    );
+  }
+
   // LOGOUT
   Future<void> logout() async {
     await _auth.signOut();
